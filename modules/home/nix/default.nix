@@ -1,0 +1,12 @@
+{
+  lib,
+  osConfig ? { },
+  ...
+}:
+{
+  imports = [ (lib.getFile "modules/common/nix/default.nix") ];
+
+  # Under nix-darwin or NixOS the system nix.conf already has these settings;
+  # standalone Home Manager writes them to the user's nix.conf instead.
+  gregnix.nix.enable = lib.mkDefault (!(osConfig ? nix));
+}
