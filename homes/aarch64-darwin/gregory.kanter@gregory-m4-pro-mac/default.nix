@@ -16,6 +16,8 @@ in
     archetypes.work.enable = true;
     archetypes.personal.enable = true;
 
+    nix.useLix = true;
+
     user = {
       enable = true;
       name = "gregory.kanter";
