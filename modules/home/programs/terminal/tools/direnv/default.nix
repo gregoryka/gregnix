@@ -1,12 +1,12 @@
 {
   config,
   lib,
+  pkgs,
 
   ...
 }:
 let
   inherit (lib) mkIf;
-  inherit (lib.gregnix) enabled;
 
   cfg = config.gregnix.programs.terminal.tools.direnv;
 in
@@ -18,7 +18,12 @@ in
   config = mkIf cfg.enable {
     programs.direnv = {
       enable = true;
-      nix-direnv = enabled;
+      nix-direnv = {
+        enable = true;
+        # Evaluate with the same Nix implementation as the rest of the machine.
+        package =
+          if config.gregnix.nix.useLix then pkgs.lixPackageSets.stable.nix-direnv else pkgs.nix-direnv;
+      };
       silent = true;
     };
   };
