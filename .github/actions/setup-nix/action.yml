@@ -15,10 +15,7 @@ runs:
           echo 'extra-experimental-features = nix-command flakes'
           echo 'accept-flake-config = false'
           echo "extra-trusted-users = $USER"
-          jq -r '
-            "extra-substituters = \(.substituters | join(" "))",
-            "extra-trusted-public-keys = \(."trusted-public-keys" | join(" "))"
-          ' modules/common/nix/caches.json
+          jq -r 'to_entries[] | "\(.key) = \(.value | join(" "))"' modules/common/nix/caches.json
           echo 'EOF'
         } >> "$GITHUB_OUTPUT"
 

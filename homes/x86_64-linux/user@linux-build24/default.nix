@@ -3,6 +3,8 @@
   gregnix = {
     archetypes.work.enable = true;
 
+    nix.useLix = true;
+
     user = {
       enable = true;
       name = "user";
