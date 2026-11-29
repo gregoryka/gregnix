@@ -34,7 +34,9 @@ in
         ];
         use-xdg-base-directories = true;
 
-        inherit (lib.importJSON ./caches.json) substituters trusted-public-keys;
+        # extra- so a user nix.conf adds to the system's caches (cache.nixos.org
+        # included) instead of replacing them.
+        inherit (lib.importJSON ./caches.json) extra-substituters extra-trusted-public-keys;
       };
     };
   };
