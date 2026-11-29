@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  options,
   pkgs,
 
   ...
@@ -10,6 +11,7 @@ let
 
   cfg = config.gregnix.nix;
   isLix = cfg.useLix || (lib.getName cfg.package) == "lix";
+  isHomeManager = options ? home;
 in
 {
   options.gregnix.nix = {
@@ -25,8 +27,6 @@ in
       package = if cfg.useLix then pkgs.lixPackageSets.stable.lix else cfg.package;
 
       settings = {
-        allowed-users = [ config.gregnix.user.name ];
-        trusted-users = [ config.gregnix.user.name ];
         experimental-features = [
           "nix-command"
           "flakes"
@@ -37,6 +37,11 @@ in
         # extra- so a user nix.conf adds to the system's caches (cache.nixos.org
         # included) instead of replacing them.
         inherit (lib.importJSON ./caches.json) extra-substituters extra-trusted-public-keys;
+      }
+      # Only the daemon reads these, so a user nix.conf doesn't get them.
+      // lib.optionalAttrs (!isHomeManager) {
+        allowed-users = [ config.gregnix.user.name ];
+        trusted-users = [ config.gregnix.user.name ];
       };
     };
   };
