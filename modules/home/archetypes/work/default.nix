@@ -19,6 +19,7 @@ let
   qodoSecretsFile = getFile "secrets/work/qodo.yaml";
   sonarqubeSecretsFile = getFile "secrets/work/sonarqube.yaml";
   jenkinsSecretsFile = getFile "secrets/work/jenkins.yaml";
+  claudeSecretsFile = getFile "secrets/work/claude.yaml";
 
   ghSecretsFile = getFile "secrets/work/${hostname}/gh.yaml";
 
@@ -141,7 +142,10 @@ in
     };
 
     gregnix.programs.terminal.tools.gh.enable = true;
-    gregnix.programs.terminal.tools.claude-code.enable = true;
+    gregnix.programs.terminal.tools.claude-code = {
+      enable = true;
+      gatewayUrlSopsFile = claudeSecretsFile;
+    };
     gregnix.programs.terminal.tools.devin.enable = true;
 
     programs.git.settings.gpg.ssh.program =

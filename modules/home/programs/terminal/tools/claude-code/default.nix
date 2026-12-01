@@ -2,6 +2,7 @@
   config,
   lib,
   pkgs,
+  inputs,
 
   ...
 }:
@@ -13,9 +14,13 @@ let
     types
     ;
 
-  inherit (lib.gregnix) mkAgentHooksMerge mkAgentHooksOption;
+  inherit (lib.gregnix) mkAgentHooksMerge mkAgentHooksOption mkOpt;
 
   cfg = config.gregnix.programs.terminal.tools.claude-code;
+
+  gateway = cfg.gatewayUrlSopsFile != null;
+  settingsPath = "${config.programs.claude-code.configDir}/settings.json";
+  gatewaySettingsPath = config.sops.templates."claude-gateway-settings.json".path;
 in
 {
   options.gregnix.programs.terminal.tools.claude-code = {
@@ -62,9 +67,43 @@ in
       read-only store link, while Claude Code, its plugin installs and any
       other tools all write to it at runtime.
     '';
+
+    gatewayUrlSopsFile = mkOpt (types.nullOr types.path) null ''
+      Path to a sops-encrypted file holding a Claude apps gateway URL under
+      `claude_gateway_url`. When set, `forceLoginMethod = "gateway"` and
+      `forceLoginGatewayUrl` are merged into `settings.json`, so `/login`
+      signs in through that gateway. The merge runs on activation.
+      On Darwin, sops-nix decrypts asynchronously after activation, so the
+      first activation (or one that changes the URL) needs a second run to
+      apply it.
+    '';
   };
 
   config = mkIf cfg.enable {
+    sops.secrets.claude_gateway_url = mkIf gateway { sopsFile = cfg.gatewayUrlSopsFile; };
+    sops.templates."claude-gateway-settings.json" = mkIf gateway {
+      content = builtins.toJSON {
+        forceLoginMethod = "gateway";
+        forceLoginGatewayUrl = config.sops.placeholder.claude_gateway_url;
+      };
+    };
+
+    home.activation.claudeCodeGateway = mkIf gateway (
+      lib.hm.dag.entryAfter [ "sops-nix" ] ''
+        if [[ -r ${lib.escapeShellArg gatewaySettingsPath} ]]; then
+          ${lib.hm.generators.mkImpureConfigMerger {
+            inherit pkgs;
+            format = "json";
+            empty = "{}";
+            mode = "600";
+            path = settingsPath;
+            staticSettings = gatewaySettingsPath;
+            jqOperation = "$dynamic + $static";
+          }}
+        fi
+      ''
+    );
+
     home.activation.claudeCodeHooks = lib.hm.dag.entryAfter [ "linkGeneration" ] (
       lib.hm.generators.mkImpureConfigMerger (
         {
@@ -72,7 +111,7 @@ in
           format = "json";
           empty = "{}";
           mode = "600";
-          path = "${config.programs.claude-code.configDir}/settings.json";
+          path = settingsPath;
         }
         // mkAgentHooksMerge {
           inherit pkgs;
@@ -81,9 +120,8 @@ in
       )
     );
 
-    # `package = null`: manage config/skills files only, not the `claude`
-    # binary itself (installed separately via the Homebrew cask -- see
-    # modules/darwin/archetypes/work).
+    # The `claude` binary comes from llm-agents, which disables its
+    # self-updater.
     #
     # The attrset form keeps each skill as its own independent `home.file`
     # entry rather than claiming the whole `skills/` directory, which would
@@ -93,7 +131,8 @@ in
     # `pluginFileEntries` in home-manager's claude-code module).
     programs.claude-code = {
       enable = true;
-      package = null;
+      package = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.claude-code;
+      configDir = "${config.home.homeDirectory}/.claude";
       skills = mkIf (cfg.skills != { }) cfg.skills;
       inherit (cfg) agents;
 
