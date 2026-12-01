@@ -14,9 +14,13 @@ let
     types
     ;
 
-  inherit (lib.gregnix) mkAgentHooksMerge mkAgentHooksOption;
+  inherit (lib.gregnix) mkAgentHooksMerge mkAgentHooksOption mkOpt;
 
   cfg = config.gregnix.programs.terminal.tools.claude-code;
+
+  gateway = cfg.gatewayUrlSopsFile != null;
+  settingsPath = "${config.programs.claude-code.configDir}/settings.json";
+  gatewaySettingsPath = config.sops.templates."claude-gateway-settings.json".path;
 in
 {
   options.gregnix.programs.terminal.tools.claude-code = {
@@ -63,9 +67,43 @@ in
       read-only store link, while Claude Code, its plugin installs and any
       other tools all write to it at runtime.
     '';
+
+    gatewayUrlSopsFile = mkOpt (types.nullOr types.path) null ''
+      Path to a sops-encrypted file holding a Claude apps gateway URL under
+      `claude_gateway_url`. When set, `forceLoginMethod = "gateway"` and
+      `forceLoginGatewayUrl` are merged into `settings.json`, so `/login`
+      signs in through that gateway. The merge runs on activation.
+      On Darwin, sops-nix decrypts asynchronously after activation, so the
+      first activation (or one that changes the URL) needs a second run to
+      apply it.
+    '';
   };
 
   config = mkIf cfg.enable {
+    sops.secrets.claude_gateway_url = mkIf gateway { sopsFile = cfg.gatewayUrlSopsFile; };
+    sops.templates."claude-gateway-settings.json" = mkIf gateway {
+      content = builtins.toJSON {
+        forceLoginMethod = "gateway";
+        forceLoginGatewayUrl = config.sops.placeholder.claude_gateway_url;
+      };
+    };
+
+    home.activation.claudeCodeGateway = mkIf gateway (
+      lib.hm.dag.entryAfter [ "sops-nix" ] ''
+        if [[ -r ${lib.escapeShellArg gatewaySettingsPath} ]]; then
+          ${lib.hm.generators.mkImpureConfigMerger {
+            inherit pkgs;
+            format = "json";
+            empty = "{}";
+            mode = "600";
+            path = settingsPath;
+            staticSettings = gatewaySettingsPath;
+            jqOperation = "$dynamic + $static";
+          }}
+        fi
+      ''
+    );
+
     home.activation.claudeCodeHooks = lib.hm.dag.entryAfter [ "linkGeneration" ] (
       lib.hm.generators.mkImpureConfigMerger (
         {
@@ -73,7 +111,7 @@ in
           format = "json";
           empty = "{}";
           mode = "600";
-          path = "${config.programs.claude-code.configDir}/settings.json";
+          path = settingsPath;
         }
         // mkAgentHooksMerge {
           inherit pkgs;
