@@ -2,6 +2,7 @@
   config,
   lib,
   pkgs,
+  inputs,
 
   ...
 }:
@@ -81,9 +82,8 @@ in
       )
     );
 
-    # `package = null`: manage config/skills files only, not the `claude`
-    # binary itself (installed separately via the Homebrew cask -- see
-    # modules/darwin/archetypes/work).
+    # The `claude` binary comes from llm-agents, which disables its
+    # self-updater.
     #
     # The attrset form keeps each skill as its own independent `home.file`
     # entry rather than claiming the whole `skills/` directory, which would
@@ -93,7 +93,8 @@ in
     # `pluginFileEntries` in home-manager's claude-code module).
     programs.claude-code = {
       enable = true;
-      package = null;
+      package = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.claude-code;
+      configDir = "${config.home.homeDirectory}/.claude";
       skills = mkIf (cfg.skills != { }) cfg.skills;
       inherit (cfg) agents;
 

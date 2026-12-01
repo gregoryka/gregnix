@@ -15,9 +15,6 @@ in
   config = lib.mkIf cfg.enable {
     gregnix.tools.homebrew.enable = true;
 
-    homebrew.casks = [
-      "claude"
-      "claude-code@latest"
-    ];
+    homebrew.casks = [ "claude" ];
   };
 }
