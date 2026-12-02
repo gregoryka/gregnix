@@ -141,6 +141,8 @@ in
       };
     };
 
+    gregnix.programs.terminal.tools.twg.enable = true;
+
     gregnix.programs.terminal.tools.gh.enable = true;
     gregnix.programs.terminal.tools.claude-code = {
       enable = true;
