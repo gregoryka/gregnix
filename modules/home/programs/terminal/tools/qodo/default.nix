@@ -23,8 +23,7 @@ let
 
   qodoWrapped = mkSecretsWrapper {
     inherit pkgs;
-    name = "qodo";
-    executable = lib.getExe pkgs.gregnix.qodo-cli;
+    package = pkgs.gregnix.qodo-cli;
     inherit (config.sops) age;
 
     sopsEnv =

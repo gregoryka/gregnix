@@ -27,8 +27,7 @@ let
 
   ghWrapped = mkSecretsWrapper {
     inherit pkgs;
-    name = "gh";
-    executable = lib.getExe pkgs.gh;
+    package = pkgs.gh;
     inherit (config.sops) age;
 
     sopsEnv =

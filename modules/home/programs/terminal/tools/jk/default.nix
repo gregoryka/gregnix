@@ -16,9 +16,7 @@ let
   needsWrapper = cfg.tokenSopsFile != null;
 
   jkWrapped = mkSecretsWrapper {
-    inherit pkgs;
-    name = "jk";
-    executable = lib.getExe package;
+    inherit pkgs package;
     inherit (config.sops) age;
 
     sopsEnv.JK_TOKEN = {
@@ -72,22 +70,7 @@ in
   };
 
   config = mkIf cfg.enable {
-    # The wrapper comes first so its `bin/jk` wins; `package` still
-    # contributes the shell completions.
-    home.packages = [
-      (
-        if needsWrapper then
-          pkgs.symlinkJoin {
-            name = "jk-${package.version}";
-            paths = [
-              jkWrapped
-              package
-            ];
-          }
-        else
-          package
-      )
-    ];
+    home.packages = [ (if needsWrapper then jkWrapped else package) ];
 
     gregnix.programs.terminal.tools.claude-code.skills.jk = "${package}/share/jk/skills/jk";
     gregnix.programs.terminal.tools.devin.skills.jk = "${package}/share/jk/skills/jk";
