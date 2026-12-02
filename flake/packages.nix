@@ -13,6 +13,8 @@
             "sonar-secrets"
             "sonarqube-agent-plugins"
             "sonarqube-cli"
+            "twg"
+            "twg-skills"
           ];
       };
 

@@ -110,27 +110,30 @@ rec {
   mkBoolOpt = mkOpt types.bool;
 
   /**
-    Generic ARCHITECTURE.md-compliant secrets injection: wraps an existing
+    Generic ARCHITECTURE.md-compliant secrets injection: wraps a package's
     executable so that, at invocation time (never at build time), named
     environment variables are populated by decrypting a sops field fresh
     on every invocation ("runtime SOPS decryption with Nix managing the
     wrapper"). Only the *resolved* value is ever exposed, and only to the
     wrapped process's environment -- never to disk or the Nix store; the
     sops file paths baked into the script point at ciphertext, not
-    secrets. Takes `pkgs` explicitly (for
-    `writeShellApplication`/`sops`) since this file is pure `lib`, with no
+    secrets. Takes `pkgs` explicitly (for `writeShellApplication`,
+    `symlinkJoin` and `sops`) since this file is pure `lib`, with no
     instantiated `pkgs` of its own.
 
     # Inputs
 
     `pkgs`
-    : nixpkgs instance, for `writeShellApplication` and `sops`.
+    : nixpkgs instance, for `writeShellApplication`, `symlinkJoin` and
+      `sops`.
 
-    `executable`
-    : The real executable to wrap, e.g. `lib.getExe somePackage`.
+    `package`
+    : The package to wrap. The result joins the wrapper with it, so the
+      package's completions, man pages and other files stay installed.
 
     `name`
-    : Name for the resulting wrapper (usually matching the wrapped program).
+    : The executable in `package` to wrap, and the wrapper's name.
+      Defaults to `package.meta.mainProgram`.
 
     `sopsEnv`
     : attrsOf `{ sopsFile :: path; key :: str; when :: str? }` -- ENV_VAR
@@ -156,8 +159,8 @@ rec {
   mkSecretsWrapper =
     {
       pkgs,
-      executable,
-      name,
+      package,
+      name ? package.meta.mainProgram,
       sopsEnv,
       env ? { },
       age ? { },
@@ -207,14 +210,22 @@ rec {
           chain true (lib.toList secrets)
         ) sopsEnv
       );
+      wrapper = pkgs.writeShellApplication {
+        inherit name;
+        runtimeInputs = [ pkgs.sops ] ++ age.plugins or [ ];
+        text = ''
+          ${ageKeyFileExport}${envExports}${sopsExports}
+          exec "${lib.getExe' package name}" "$@"
+        '';
+      };
     in
-    pkgs.writeShellApplication {
-      inherit name;
-      runtimeInputs = [ pkgs.sops ] ++ age.plugins or [ ];
-      text = ''
-        ${ageKeyFileExport}${envExports}${sopsExports}
-        exec "${executable}" "$@"
-      '';
+    # The wrapper comes first, so its bin/<name> wins over the package's.
+    pkgs.symlinkJoin {
+      name = "${name}-${package.version or "wrapped"}";
+      paths = [
+        wrapper
+        package
+      ];
       meta.mainProgram = name;
     };
 

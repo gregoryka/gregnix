@@ -29,9 +29,7 @@ let
   needsWrapper = cfg.tokenSopsFile != null;
 
   sonarWrapped = mkSecretsWrapper {
-    inherit pkgs;
-    name = "sonar";
-    executable = lib.getExe package;
+    inherit pkgs package;
     inherit (config.sops) age;
 
     sopsEnv = {
