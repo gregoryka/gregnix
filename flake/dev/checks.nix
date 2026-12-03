@@ -24,7 +24,29 @@
             args = [ "--assume-in-merge" ];
           };
 
-          convco.enable = true;
+          # Checks the subject a fixup!/amend!/squash! commit wraps, so those
+          # can be committed; convco-pre-push keeps them from being pushed.
+          convco = {
+            enable = true;
+            entry = lib.mkForce "${pkgs.writeShellScript "convco-commit-msg" ''
+              ${lib.getExe pkgs.gnused} -E '1s/^((fixup|amend|squash)! )+//' "$1" |
+                ${lib.getExe pkgs.convco} check --from-stdin
+            ''}";
+          };
+
+          convco-pre-push = {
+            enable = true;
+            name = "convco (pushed commits)";
+            # pre-commit sets neither ref when the pushed history reaches a
+            # root commit; then the whole local branch is checked.
+            entry = "${pkgs.writeShellScript "convco-pre-push" ''
+              exec ${lib.getExe pkgs.convco} check \
+                "''${PRE_COMMIT_FROM_REF:+$PRE_COMMIT_FROM_REF..}''${PRE_COMMIT_TO_REF:-$PRE_COMMIT_LOCAL_BRANCH}"
+            ''}";
+            stages = [ "pre-push" ];
+            pass_filenames = false;
+            always_run = true;
+          };
 
           gitleaks = {
             enable = true;
