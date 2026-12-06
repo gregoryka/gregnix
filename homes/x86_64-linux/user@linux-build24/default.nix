@@ -51,6 +51,10 @@
       };
     };
 
+    services.oo7 = {
+      enable = true;
+      passwordSopsFile = lib.getFile "secrets/work/linux-build24/oo7.yaml";
+    };
     services.sops.enable = true;
 
     system.certs.enable = true;

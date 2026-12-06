@@ -26,15 +26,19 @@ These secrets include personal data (e.g., email addresses) and infrastructure d
 
 These include private keys, passwords, and access tokens that grant direct system access. Their protection must minimize disk/RAM exposure.
 
-- **Handling**: Avoid RAM-backed files where possible. Prefer process injection.
+- **Handling**: Prefer the platform's secret store, through the tool's own login. Otherwise, prefer process injection. Avoid RAM-backed files where possible.
 
 #### **Tools & Enforcement**
 
-- **CLI tools**: Runtime SOPS decryption with Nix managing the wrapper, unless the tool qualifies for its own keychain storage (see below).
+- **CLI tools**: The tool's own platform secret store (e.g. `<tool> auth login`) when the tool qualifies (see Platform Secret Stores below). Otherwise, runtime SOPS decryption with Nix managing the wrapper.
 - **Daemons**: Linux - Use systemd-creds with LoadCredential.
-- **Flatpak apps (Linux)**: Use oo7 (or desktop environment's secret service).
+- **Flatpak apps (Linux)**: Use oo7.
 
-#### **Executable-Bound Keychain Storage (macOS)**
+#### **Platform Secret Stores**
+
+A tool's own store keeps its secrets out of Nix, and lets the tool pick the right credential itself (e.g. per server or context), with the same `auth login` flow on every platform.
+
+##### **macOS: Executable-Bound Keychain Storage**
 
 SOPS decryption and `/usr/bin/security`-readable keychain items are available to any process running as the user. A macOS keychain item can instead be bound to a single executable, so other processes get an approval dialog rather than the secret. Prefer the tool's own keychain storage (e.g. `<tool> auth login`) over a SOPS wrapper when the executable meets both requirements:
 
@@ -48,9 +52,21 @@ Optional nice-to-haves (not enforced by the Security framework, but they strengt
 
 The Nix package must also leave the vendor signature intact; verify with `codesign -v --strict` and `codesign -dv` (look for a `TeamIdentifier`, and `flags=0x10000(runtime)` for the hardened runtime). Install such tools unwrapped, since the ACL is checked against the process that reads the item.
 
-This protects the raw secret, not its use: any process can still run the tool. Linux has no equivalent per-executable binding; isolation there requires a separate user or a sandbox.
+This protects the raw secret, not its use: any process can still run the tool.
 
-Assessed tools:
+##### **Linux: Secret Service (oo7)**
+
+Use oo7 as the Secret Service on every Linux host (`services.oo7` on NixOS, `gregnix.services.oo7` elsewhere). Prefer a tool's Secret Service storage over a SOPS wrapper when the tool stores its secrets through the Secret Service API, rather than in a plain-text or file store of its own.
+
+Unlock the keyrings, in order of preference, with:
+
+1. **The login password**, through pam_oo7.
+2. **A systemd credential** (`oo7.keyring-encryption-password`) in the user's encrypted credstore, bound to the TPM where there is one (systemd 258 or newer).
+3. **A SOPS-held password**, passed in with `LoadCredential`, on hosts with neither (e.g. SSH-key-only hosts on older systemd).
+
+Unlocked keyrings are readable by any process running as the user, so this protects secrets at rest, as a SOPS wrapper does, but not from same-user processes. Linux has no equivalent of the macOS per-executable binding; isolation there requires a separate user or a sandbox.
+
+##### **Assessed tools**
 
 - `sonar` (sonarqube-cli 1.11): meets both requirements and has the hardened runtime, but does hand the secret out. It passes the token to its MCP container via `SONARQUBE_TOKEN` in the container runtime's environment, and `sonar config set` can change the proxy, CA certificate and `mcp.container.serverUrl` without authentication. Keychain storage still prevents trivially reading the token, but does not stop a determined same-user process from obtaining it.
 - `gh`: fails 1 (uses `/usr/bin/security`); use SOPS.
