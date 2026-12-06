@@ -221,6 +221,7 @@ let
   */
   hmSharedModules = [
     inputs.sops-nix.homeManagerModules.sops
+    inputs.nix-index-database.homeModules.nix-index
   ]
   ++ fileLib.importModulesRecursive ../../modules/home;
 in
