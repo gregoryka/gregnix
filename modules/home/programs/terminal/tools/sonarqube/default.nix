@@ -7,11 +7,11 @@
 }:
 let
   inherit (lib) mkEnableOption mkIf types;
-  inherit (lib.gregnix) mkOpt mkSecretsWrapper;
+  inherit (lib.gregnix) mkOpt;
 
   cfg = config.gregnix.programs.terminal.tools.sonarqube;
 
-  package = pkgs.gregnix.sonarqube-cli;
+  sonar = pkgs.gregnix.sonarqube-cli;
   secrets = pkgs.gregnix.sonar-secrets;
   agentPlugins = pkgs.gregnix.sonarqube-agent-plugins;
 
@@ -19,36 +19,6 @@ let
     kind: names: suffix:
     lib.genAttrs names (name: "${agentPlugins}/share/sonarqube-agent-plugins/${kind}/${name}${suffix}");
   agentSkills = agentPluginFiles "skills" agentPlugins.skillNames "";
-
-  # The CLI only honours `SONARQUBE_CLI_SERVER` when paired with
-  # `SONARQUBE_CLI_TOKEN` (otherwise it falls back to the keychain
-  # connection from `sonar auth login`) -- see
-  # https://docs.sonarsource.com/sonarqube-cli/using-sonarqube-cli/environment-variables.
-  # Without a sops token, ship the vendor-signed binary unwrapped so its
-  # own keychain item (see ARCHITECTURE.md) is used.
-  needsWrapper = cfg.tokenSopsFile != null;
-
-  sonarWrapped = mkSecretsWrapper {
-    inherit pkgs package;
-    inherit (config.sops) age;
-
-    sopsEnv = {
-      SONARQUBE_CLI_TOKEN = {
-        sopsFile = cfg.tokenSopsFile;
-        key = cfg.tokenSopsKey;
-      };
-    }
-    // lib.optionalAttrs (cfg.serverUrlSopsFile != null) {
-      SONARQUBE_CLI_SERVER = {
-        sopsFile = cfg.serverUrlSopsFile;
-        key = cfg.serverUrlSopsKey;
-      };
-    };
-  };
-
-  # The hooks authenticate like any other command (they block without a
-  # connection), so they run through the same wrapper.
-  sonar = if needsWrapper then sonarWrapped else package;
 
   mkSecretsHook = event: matcher: subcommand: {
     inherit event matcher;
@@ -76,31 +46,13 @@ let
 in
 {
   options.gregnix.programs.terminal.tools.sonarqube = {
-    enable = mkEnableOption "the SonarQube CLI (`sonar`)";
-
-    serverUrlSopsFile = mkOpt (types.nullOr types.path) null ''
-      Path to a sops-encrypted file holding the SonarQube Server URL (see
-      `serverUrlSopsKey`), exported as `SONARQUBE_CLI_SERVER` alongside
-      `tokenSopsFile` (ignored without it). Decrypted at invocation time
-      by the wrapper -- never rendered to disk. Leave `null` for
-      SonarQube Cloud.
+    enable = mkEnableOption ''
+      the SonarQube CLI (`sonar`). sonar manages its own connection, and
+      keeps its token in its secret store (the Keychain on Darwin, the
+      Secret Service's default collection on Linux, e.g.
+      `gregnix.services.oo7`). Log in with `sonar auth login --server <url>
+      --with-token` (token on stdin)
     '';
-
-    serverUrlSopsKey =
-      mkOpt types.str "sonarqube_server_url"
-        "Key within `serverUrlSopsFile` holding the URL.";
-
-    tokenSopsFile = mkOpt (types.nullOr types.path) null ''
-      Path to a sops-encrypted file holding a SonarQube *user* token (see
-      `tokenSopsKey`), exported as `SONARQUBE_CLI_TOKEN`. ARCHITECTURE.md's
-      mechanism for CLI tool credentials: runtime sops decryption with Nix
-      managing the wrapper, injected into the process environment at
-      invocation time, never written to disk or the Nix store. Leave
-      `null` to authenticate via `sonar auth login` and the system
-      keychain instead.
-    '';
-
-    tokenSopsKey = mkOpt types.str "sonarqube_token" "Key within `tokenSopsFile` holding the token.";
 
     gitHookIdentities = mkOpt (types.listOf types.str) [ ] ''
       Names of `gregnix.programs.terminal.tools.git.identities` whose
