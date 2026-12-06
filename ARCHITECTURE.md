@@ -19,8 +19,8 @@ Wherever possible, prioritize hardware security over software-based management.
 
 These secrets include personal data (e.g., email addresses) and infrastructure details (e.g., internal IPs, internal URLs). While they lack inherent security value (access credentials), they provide an attacker with a map of the environment.
 
-- **Handling**: Encrypted in the flake via `sops`. Upon arrival at the machine, they are rendered into RAM-backed config files (e.g., via `sops.templates` in `sops-nix`).  
-- **Threat Model**: Access to these files requires persistent disk read access while the machine is running, which implies a significantly compromised system state.
+- **Handling**: Encrypted in the flake via `sops`, so they never appear in the public repo in plain text. On the machine, prefer rendering them into RAM-backed config files (e.g., via `sops.templates` in `sops-nix`); a tool keeping them in its own config file on disk is acceptable.  
+- **Threat Model**: The public repo is what they are protected from. On the machines themselves, reading them requires access to the user's files, which implies a significantly compromised system state.
 
 ### **2\. Security Secrets (Access Credentials)**
 
@@ -70,7 +70,7 @@ Unlocked keyrings are readable by any process running as the user, so this prote
 
 - `sonar` (sonarqube-cli 1.11): meets both requirements and has the hardened runtime, but does hand the secret out. It passes the token to its MCP container via `SONARQUBE_TOKEN` in the container runtime's environment, and `sonar config set` can change the proxy, CA certificate and `mcp.container.serverUrl` without authentication. Keychain storage still prevents trivially reading the token, but does not stop a determined same-user process from obtaining it.
 - `gh`: fails 1 (uses `/usr/bin/security`); use SOPS.
-- `jk` (0.0.45 upstream release binary): meets both requirements and has the hardened runtime (a Nix source build is ad-hoc signed and fails 2, so the package installs the release binary on macOS). It does hand the secret out: `config.yaml` sets the controller URL, proxy, CA certificate and `insecure` without authentication. On Linux it reads its token from `JK_TOKEN`, decrypted from SOPS by a wrapper.
+- `jk` (0.0.45 upstream release binary): meets both requirements and has the hardened runtime (a Nix source build is ad-hoc signed and fails 2, so the package installs the release binary on macOS). It does hand the secret out: `config.yaml` sets the controller URL, proxy, CA certificate and `insecure` without authentication. On Linux it keeps its tokens in the Secret Service (oo7), in a `jk` collection of its own.
 - `twg` (Teamwork Graph CLI 1.4.8 release binary): its default store is plain-text JSON under `~/.config/twg`, so the twg module selects its encrypted store (`TWG_SECRET_STORE=keychain`, still marked experimental), which keeps the OAuth tokens in an encrypted database. On macOS, the database's root key is a Keychain item, and twg meets both requirements: a native addon calls the Security framework directly, and the binary is Developer ID signed, hardened-runtime and notarized, with a designated requirement of its identifier and team. It does hand the secret out: `twg env --export` prints the session's access token, `twg env --exec` passes it to a child process, and environment variables such as `TWG_ENDPOINT` and `TWG_CUSTOM_HEADERS` change where requests go without authentication. On Linux, a wrapper supplies the root key in `TWG_AUTH_STORAGE_KEY`, decrypted from SOPS.
 
 #### **Token Naming Convention**

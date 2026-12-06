@@ -18,7 +18,6 @@ let
   userSecretsFile = getFile "secrets/work/user.yaml";
   qodoSecretsFile = getFile "secrets/work/qodo.yaml";
   sonarqubeSecretsFile = getFile "secrets/work/sonarqube.yaml";
-  jenkinsSecretsFile = getFile "secrets/work/jenkins.yaml";
   claudeSecretsFile = getFile "secrets/work/claude.yaml";
 
   ghSecretsFile = getFile "secrets/work/${hostname}/gh.yaml";
@@ -132,14 +131,7 @@ in
       gitHookIdentities = [ "ghe" ];
     };
 
-    gregnix.programs.terminal.tools.jk = {
-      enable = true;
-      activeContext = "work";
-      contexts.work = {
-        url = config.sops.placeholder.jenkins_url;
-        username = "gregory.kanter";
-      };
-    };
+    gregnix.programs.terminal.tools.jk.enable = true;
 
     gregnix.programs.terminal.tools.twg.enable = true;
 
@@ -164,7 +156,6 @@ in
       };
       artifactory_npm_registry.sopsFile = artifactorySharedSecretsFile;
       ghe_domain.sopsFile = gitSecretsFile;
-      jenkins_url.sopsFile = jenkinsSecretsFile;
       email.sopsFile = userSecretsFile;
     };
   };
