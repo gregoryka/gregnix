@@ -44,7 +44,6 @@
         zellij.enable = true;
         zoxide.enable = true;
 
-        jk.tokenSopsFile = lib.getFile "secrets/work/linux-build24/jk.yaml";
         qodo.tokenSopsFile = lib.getFile "secrets/work/linux-build24/qodo.yaml";
         sonarqube.tokenSopsFile = lib.getFile "secrets/work/linux-build24/sonarqube.yaml";
         twg.storageKeySopsFile = lib.getFile "secrets/work/linux-build24/twg.yaml";
