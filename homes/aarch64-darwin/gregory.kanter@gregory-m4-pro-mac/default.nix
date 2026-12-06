@@ -15,6 +15,7 @@ in
   gregnix = {
     archetypes.work.enable = true;
     archetypes.personal.enable = true;
+    suites.common.enable = true;
 
     nix.useLix = true;
 
@@ -24,34 +25,20 @@ in
     };
 
     programs.terminal = {
-      shell.zsh.enable = true;
       emulators.kitty.enable = true;
       emulators.ghostty.enable = true;
       tools = {
-        atuin.enable = true;
-        bat.enable = true;
-        btop.enable = true;
-        direnv.enable = true;
-        eza.enable = true;
-        fd.enable = true;
-        fzf.enable = true;
         gh = {
           tokenSopsFile = lib.getFile "secrets/work/gregory-m4-pro-mac/gh.yaml";
           tokenSopsKey = "gh_personal_token";
           enterpriseTokenSopsFile = lib.getFile "secrets/work/gregory-m4-pro-mac/gh.yaml";
         };
         git = {
-          enable = true;
           identities.github-personal.signingKey = "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBDI5PsLlWLx4LzYWXtSXkzaYuiwfjcStFwVxIJD708P0caNDLZU/J1C0LuSLwV9m2AaC19dCPvnUjmULsrrwDSA=";
         };
-        lazygit.enable = true;
-        nh.enable = true;
         podman.enable = true;
         qodo.tokenSopsFile = lib.getFile "secrets/work/gregory-m4-pro-mac/qodo.yaml";
-        ripgrep.enable = true;
         ssh = {
-          enable = true;
-
           hosts = {
             "dev-vm" = {
               hostName = config.sops.placeholder.dev_vm_ip;
@@ -93,17 +80,8 @@ in
             };
           };
         };
-        starship.enable = true;
-        vim.enable = true;
-        yazi.enable = true;
-        zellij.enable = true;
-        zoxide.enable = true;
       };
     };
-
-    services.sops.enable = true;
-
-    system.xdg.enable = true;
 
     programs.graphical.apps.vicinae = {
       settings = {
