@@ -170,7 +170,7 @@ in
       [D-BUS Service]
       Name=org.freedesktop.secrets
       Exec=${lib.getExe' pkgs.coreutils "false"}
-      SystemdService=dbus-org.freedesktop.secrets.service
+      SystemdService=${unit}
     '';
   };
 }
