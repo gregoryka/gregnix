@@ -90,7 +90,9 @@ in
 
     home.activation.claudeCodeGateway = mkIf gateway (
       lib.hm.dag.entryAfter [ "sops-nix" ] ''
-        if [[ -r ${lib.escapeShellArg gatewaySettingsPath} ]]; then
+        if [[ -r ${lib.escapeShellArg gatewaySettingsPath} ]] \
+          && ! ${lib.getExe pkgs.jaq} -e --slurpfile g ${lib.escapeShellArg gatewaySettingsPath} \
+            '. + $g[0] == .' ${lib.escapeShellArg settingsPath} >/dev/null 2>&1; then
           ${lib.hm.generators.mkImpureConfigMerger {
             inherit pkgs;
             format = "json";
