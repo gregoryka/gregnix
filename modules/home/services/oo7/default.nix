@@ -163,6 +163,7 @@ in
         RemainAfterExit = true;
         ExecStart = "${lib.getExe createKeyrings} ${lib.escapeShellArgs cfg.collections}";
       };
+      Install.WantedBy = [ "default.target" ];
     };
 
     # D-Bus activation, so clients also reach the daemon after it has stopped.
