@@ -3,6 +3,7 @@
   inputs,
   lib,
   osConfig ? { },
+  pkgs,
   ...
 }:
 {
@@ -19,5 +20,9 @@
   nix = lib.mkIf config.gregnix.nix.enable {
     registry.nixpkgs.flake = inputs.nixpkgs;
     nixPath = [ "nixpkgs=flake:nixpkgs" ];
+  };
+
+  xdg.configFile."nixpkgs/config.nix".text = lib.generators.toPretty { } {
+    inherit (pkgs.config) allowUnfree;
   };
 }
