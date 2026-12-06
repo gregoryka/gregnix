@@ -1,4 +1,6 @@
 {
+  config,
+  inputs,
   lib,
   osConfig ? { },
   ...
@@ -12,5 +14,10 @@
     enable = lib.mkDefault (!(osConfig ? nix));
     # So home modules see the system's choice even while this one is off.
     useLix = lib.mkDefault (osConfig.gregnix.nix.useLix or false);
+  };
+
+  nix = lib.mkIf config.gregnix.nix.enable {
+    registry.nixpkgs.flake = inputs.nixpkgs;
+    nixPath = [ "nixpkgs=flake:nixpkgs" ];
   };
 }
