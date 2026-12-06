@@ -219,7 +219,10 @@ let
     Shared Home Manager modules used by both standalone (mkHome) and integrated
     (mkDarwin) paths. Single source of truth to prevent drift.
   */
-  hmSharedModules = fileLib.importModulesRecursive ../../modules/home;
+  hmSharedModules = [
+    inputs.sops-nix.homeManagerModules.sops
+  ]
+  ++ fileLib.importModulesRecursive ../../modules/home;
 in
 {
   inherit hmSharedModules;
@@ -338,7 +341,7 @@ in
             lib = extendedLib;
             flake-parts-lib = inputs.flake-parts.lib;
           };
-          sharedModules = [ inputs.sops-nix.homeManagerModules.sops ] ++ hmSharedModulesResolved;
+          sharedModules = hmSharedModulesResolved;
           users = mapAttrs' (_name: homeConfig: {
             name = homeConfig.username;
             value = {

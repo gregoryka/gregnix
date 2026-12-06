@@ -61,5 +61,5 @@ patchedInputs.home-manager.lib.homeManagerConfiguration {
     flake-parts-lib = patchedInputs.flake-parts.lib;
   };
 
-  modules = [ patchedInputs.sops-nix.homeManagerModules.sops ] ++ common.hmSharedModules ++ modules;
+  modules = common.hmSharedModules ++ modules;
 }
