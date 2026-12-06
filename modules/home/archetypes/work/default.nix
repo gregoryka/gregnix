@@ -17,7 +17,6 @@ let
   gitSecretsFile = getFile "secrets/work/git.yaml";
   userSecretsFile = getFile "secrets/work/user.yaml";
   qodoSecretsFile = getFile "secrets/work/qodo.yaml";
-  sonarqubeSecretsFile = getFile "secrets/work/sonarqube.yaml";
   claudeSecretsFile = getFile "secrets/work/claude.yaml";
 
   ghSecretsFile = getFile "secrets/work/${hostname}/gh.yaml";
@@ -127,7 +126,6 @@ in
 
     gregnix.programs.terminal.tools.sonarqube = {
       enable = true;
-      serverUrlSopsFile = sonarqubeSecretsFile;
       gitHookIdentities = [ "ghe" ];
     };
 
