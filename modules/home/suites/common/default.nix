@@ -33,6 +33,7 @@ in
           nh = mkDefault enabled;
           nix-index = mkDefault enabled;
           ripgrep = mkDefault enabled;
+          sd = mkDefault enabled;
           ssh = mkDefault enabled;
           starship = mkDefault enabled;
           vim = mkDefault enabled;
