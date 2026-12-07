@@ -37,6 +37,7 @@ in
           sd = mkDefault enabled;
           ssh = mkDefault enabled;
           starship = mkDefault enabled;
+          tealdeer = mkDefault enabled;
           vim = mkDefault enabled;
           yazi = mkDefault enabled;
           zellij = mkDefault enabled;
