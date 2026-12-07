@@ -59,6 +59,7 @@ in
         findNoDups = true;
       };
 
+      autosuggestion.enable = true;
       syntaxHighlighting.enable = true;
 
       plugins = [
