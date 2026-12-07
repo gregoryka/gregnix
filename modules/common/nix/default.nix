@@ -43,6 +43,9 @@ in
         allowed-users = [ config.gregnix.user.name ];
         trusted-users = [ config.gregnix.user.name ];
       };
+    }
+    // lib.optionalAttrs (!isHomeManager) {
+      optimise.automatic = true;
     };
   };
 }

@@ -59,7 +59,10 @@ in
         findNoDups = true;
       };
 
+      autosuggestion.enable = true;
       syntaxHighlighting.enable = true;
+
+      localVariables.ZVM_INIT_MODE = "sourcing";
 
       plugins = [
         {

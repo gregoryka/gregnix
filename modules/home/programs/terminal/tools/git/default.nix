@@ -105,6 +105,13 @@ in
       programs.git = {
         enable = true;
 
+        ignores = [
+          "*~"
+          "*.swp"
+        ];
+
+        lfs.enable = true;
+
         settings = {
           alias.difft = "-c diff.external=difft diff";
 

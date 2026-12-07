@@ -1,6 +1,9 @@
 {
+  config,
+  inputs,
   lib,
   osConfig ? { },
+  pkgs,
   ...
 }:
 {
@@ -12,5 +15,14 @@
     enable = lib.mkDefault (!(osConfig ? nix));
     # So home modules see the system's choice even while this one is off.
     useLix = lib.mkDefault (osConfig.gregnix.nix.useLix or false);
+  };
+
+  nix = lib.mkIf config.gregnix.nix.enable {
+    registry.nixpkgs.flake = inputs.nixpkgs;
+    nixPath = [ "nixpkgs=flake:nixpkgs" ];
+  };
+
+  xdg.configFile."nixpkgs/config.nix".text = lib.generators.toPretty { } {
+    inherit (pkgs.config) allowUnfree;
   };
 }
