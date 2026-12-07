@@ -42,5 +42,10 @@
 
   home.sessionPath = [ "$HOME/.local/bin" ];
 
+  targets.genericLinux = {
+    enable = true;
+    gpu.enable = false;
+  };
+
   home.stateVersion = "26.05";
 }
