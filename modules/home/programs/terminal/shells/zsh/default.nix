@@ -62,6 +62,8 @@ in
       autosuggestion.enable = true;
       syntaxHighlighting.enable = true;
 
+      localVariables.ZVM_INIT_MODE = "sourcing";
+
       plugins = [
         {
           name = "zsh-vi-mode";
