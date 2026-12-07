@@ -31,6 +31,7 @@ in
           fzf = mkDefault enabled;
           git = mkDefault enabled;
           lazygit = mkDefault enabled;
+          man = mkDefault enabled;
           nh = mkDefault enabled;
           nix-index = mkDefault enabled;
           ripgrep = mkDefault enabled;
