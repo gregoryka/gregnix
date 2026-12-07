@@ -25,6 +25,7 @@ in
           bat = mkDefault enabled;
           btop = mkDefault enabled;
           direnv = mkDefault enabled;
+          dust = mkDefault enabled;
           eza = mkDefault enabled;
           fd = mkDefault enabled;
           fzf = mkDefault enabled;
