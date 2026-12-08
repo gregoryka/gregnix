@@ -1,6 +1,7 @@
 {
   lib,
   pkgs,
+  self',
   ...
 }:
 let
@@ -41,10 +42,6 @@ let
     rust-cbindgen
     rust-bindgen
   ];
-
-  # Matches the fixed path set in modules/home/archetypes/work/default.nix's
-  # `sops.secrets.artifactory_token.path`.
-  artifactoryTokenPath = "$HOME/.local/state/sops-nix/artifactory_token";
 in
 pkgs.mkShellNoCC {
   inherit packages;
@@ -52,9 +49,7 @@ pkgs.mkShellNoCC {
   shellHook = ''
     export NIX_HARDENING_ENABLE="${hardeningFlags}"
 
-
-    if [[ -f "${artifactoryTokenPath}" ]]; then
-      ART_TOKEN="$(cat "${artifactoryTokenPath}")"
+    if ART_TOKEN="$(${lib.getExe self'.packages.gregnix-secret} get artifactory)"; then
       export ART_TOKEN
     fi
   '';

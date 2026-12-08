@@ -30,6 +30,7 @@ in
           fd = mkDefault enabled;
           fzf = mkDefault enabled;
           git = mkDefault enabled;
+          gregnix-secret = mkDefault enabled;
           lazygit = mkDefault enabled;
           man = mkDefault enabled;
           nh = mkDefault enabled;

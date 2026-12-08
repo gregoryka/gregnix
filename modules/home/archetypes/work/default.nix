@@ -12,7 +12,6 @@ let
   cfg = config.gregnix.archetypes.work;
 
   awsSecretsFile = getFile "secrets/work/aws.yaml";
-  artifactorySecretsFile = getFile "secrets/work/${hostname}/artifactory.yaml";
   artifactorySharedSecretsFile = getFile "secrets/work/artifactory.yaml";
   gitSecretsFile = getFile "secrets/work/git.yaml";
   userSecretsFile = getFile "secrets/work/user.yaml";
@@ -147,11 +146,6 @@ in
       sso_account_id.sopsFile = awsSecretsFile;
       sso_start_url.sopsFile = awsSecretsFile;
       sso_role_name.sopsFile = awsSecretsFile;
-      artifactory_token = {
-        sopsFile = artifactorySecretsFile;
-        # Pinned to a fixed, known path so devShells can read it directly.
-        path = "${config.home.homeDirectory}/.local/state/sops-nix/artifactory_token";
-      };
       artifactory_npm_registry.sopsFile = artifactorySharedSecretsFile;
       ghe_domain.sopsFile = gitSecretsFile;
       email.sopsFile = userSecretsFile;
