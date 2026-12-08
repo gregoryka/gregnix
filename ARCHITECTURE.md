@@ -66,6 +66,12 @@ Unlock the keyrings, in order of preference, with:
 
 Unlocked keyrings are readable by any process running as the user, so this protects secrets at rest, as a SOPS wrapper does, but not from same-user processes. Linux has no equivalent of the macOS per-executable binding; isolation there requires a separate user or a sandbox.
 
+##### **Tools Without a Store: `gregnix-secret`**
+
+For a credential that a tool only reads from its environment (e.g. `ART_TOKEN` in the s1 devshell), `gregnix-secret get|set|delete <name>` keeps it in the platform store: a generic password in the login Keychain on macOS (service `gregnix-secret`, account `<name>`), and an item in oo7's default (`login`) collection on Linux (attribute `gregnix-secret=<name>`). Prefer it over SOPS for credentials that are per host and expire, so renewing one is a single `gregnix-secret set <name>` on each host, with no commit or rebuild, and no plaintext file on disk. Keep SOPS for credentials needed before login (e.g. by daemons) or shared across hosts.
+
+This does not isolate the secret from same-user processes: the Keychain item is created and read through `/usr/bin/security`, so any process running as the user can read it, as with SOPS or an unlocked oo7 keyring.
+
 ##### **Assessed tools**
 
 - `sonar` (sonarqube-cli 1.11): meets both requirements and has the hardened runtime, but does hand the secret out. It passes the token to its MCP container via `SONARQUBE_TOKEN` in the container runtime's environment, and `sonar config set` can change the proxy, CA certificate and `mcp.container.serverUrl` without authentication. Keychain storage still prevents trivially reading the token, but does not stop a determined same-user process from obtaining it. On Linux it keeps its token, and its proxy settings, in the Secret Service (oo7), in the default `login` collection.
