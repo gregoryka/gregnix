@@ -29,7 +29,10 @@ in
           eza = mkDefault enabled;
           fd = mkDefault enabled;
           fzf = mkDefault enabled;
-          git = mkDefault enabled;
+          git = mkDefault {
+            enable = true;
+            repoCache = enabled;
+          };
           gregnix-secret = mkDefault enabled;
           lazygit = mkDefault enabled;
           man = mkDefault enabled;
