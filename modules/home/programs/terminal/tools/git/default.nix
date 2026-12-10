@@ -121,6 +121,10 @@ in
         ignores = [
           "*~"
           "*.swp"
+          ".DS_Store"
+          # Claude Code's per-user project settings and memory.
+          "/.claude/settings.local.json"
+          "CLAUDE.local.md"
         ];
 
         lfs.enable = true;
@@ -128,7 +132,19 @@ in
         settings = {
           alias.difft = "-c diff.external=difft diff";
 
+          # Changed-path Bloom filters in commit graphs, for faster
+          # `log -- <path>` and `blame`. Version 2 (git 2.46+) fixes the hash
+          # for non-ASCII paths; older git skips filters it can't read.
+          commitGraph = {
+            changedPaths = true;
+            changedPathsVersion = 2;
+          };
+
           init.defaultBranch = "main";
+
+          # Find delta bases among the versions of each path first (git 2.51+;
+          # 2.51.1 fixed lost objects in `repack --path-walk`).
+          pack.usePathWalk = true;
 
           pull.rebase = true;
 
