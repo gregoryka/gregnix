@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  pkgs,
 
   ...
 }:
@@ -22,6 +23,8 @@ let
   inherit (config.gregnix) user;
 
   cfg = config.gregnix.programs.terminal.tools.git;
+
+  repoCache = lib.getExe pkgs.gregnix.git-repo-cache;
 
   identityTemplateName = name: "git-identity-${name}";
 
@@ -82,6 +85,16 @@ in
         };
       }
     )) { } "Per-remote git identities, applied via includeIf based on the remote URL.";
+
+    repoCache.enable = mkEnableOption ''
+      git-repo-cache: one store per machine of bare repos, keyed by upstream
+      URL, in `~/.local/share/git-repo-cache` (`$GIT_REPO_CACHE`). Repos opt
+      in with `git-repo-cache adopt <path>` or `git-repo-cache clone <url>`;
+      they, their worktrees and their submodules then borrow objects from
+      the store. Sets a global `post-checkout` hook that checks out a new
+      worktree's submodules from the store (it does nothing in other repos),
+      and a daily job that fetches the store and runs its maintenance
+    '';
   };
 
   config = mkIf cfg.enable (mkMerge [
@@ -162,6 +175,56 @@ in
       programs.git = {
         includes = [ { path = config.sops.templates."git-identities".path; } ];
         settings.gpg.ssh.allowedSignersFile = config.sops.templates."git-allowed-signers".path;
+      };
+    })
+
+    (mkIf cfg.repoCache.enable {
+      home.packages = [ pkgs.gregnix.git-repo-cache ];
+
+      # Git appends the hook's arguments to the command line.
+      programs.git.settings.hook.git-repo-cache = {
+        event = "post-checkout";
+        command = "${repoCache} post-checkout";
+      };
+
+      launchd.agents.git-repo-cache = mkIf pkgs.stdenv.hostPlatform.isDarwin {
+        enable = true;
+        config = {
+          ProgramArguments = [
+            repoCache
+            "daily"
+          ];
+          StartCalendarInterval = [
+            {
+              Hour = 4;
+              Minute = 30;
+            }
+          ];
+          ProcessType = "Background";
+          LowPriorityIO = true;
+          Nice = 10;
+        };
+      };
+
+      systemd.user = mkIf pkgs.stdenv.hostPlatform.isLinux {
+        services.git-repo-cache = {
+          Unit.Description = "Fetch and maintain the git repo cache";
+          Service = {
+            Type = "oneshot";
+            ExecStart = "${repoCache} daily";
+            Nice = 10;
+            IOSchedulingClass = "idle";
+          };
+        };
+        timers.git-repo-cache = {
+          Unit.Description = "Fetch and maintain the git repo cache daily";
+          Timer = {
+            OnCalendar = "daily";
+            Persistent = true;
+            RandomizedDelaySec = "30min";
+          };
+          Install.WantedBy = [ "timers.target" ];
+        };
       };
     })
   ]);
