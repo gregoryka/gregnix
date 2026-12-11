@@ -92,6 +92,13 @@
             name = "darwin-${name}";
             value = cfg.system;
           }) self.darwinConfigurations;
+          nixosForSystem = lib.filterAttrs (
+            _: cfg: cfg.pkgs.stdenv.hostPlatform.system == system
+          ) self.nixosConfigurations;
+          nixosChecks = lib.mapAttrs' (name: cfg: {
+            name = "nixos-${name}";
+            value = cfg.config.system.build.toplevel;
+          }) nixosForSystem;
           homesForSystem = lib.filterAttrs (
             _: cfg: cfg.pkgs.stdenv.hostPlatform.system == system
           ) self.homeConfigurations;
@@ -104,6 +111,9 @@
             value = package;
           }) self'.packages;
         in
-        lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin darwinChecks // homeChecks // packageChecks;
+        lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin darwinChecks
+        // nixosChecks
+        // homeChecks
+        // packageChecks;
     };
 }

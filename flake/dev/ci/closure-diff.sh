@@ -5,7 +5,7 @@ base_ref="${1:?usage: closure-diff <base-ref>}"
 
 closure_checks() {
   nix eval --json "$1#checks.$CHECKS_SYSTEM" --apply \
-    'c: builtins.filter (n: builtins.match "(darwin|home)-.*" n != null) (builtins.attrNames c)' |
+    'c: builtins.filter (n: builtins.match "(darwin|nixos|home)-.*" n != null) (builtins.attrNames c)' |
     jq -r '.[]'
 }
 build() {
