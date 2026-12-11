@@ -217,7 +217,7 @@ let
 
   /**
     Shared Home Manager modules used by both standalone (mkHome) and integrated
-    (mkDarwin) paths. Single source of truth to prevent drift.
+    (mkDarwin, mkNixos) paths. Single source of truth to prevent drift.
   */
   hmSharedModules = [
     inputs.sops-nix.homeManagerModules.sops
