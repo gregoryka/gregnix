@@ -55,15 +55,12 @@ in
       substitution, so a placeholder would land here completely unresolved.
       Use `secretSettings` instead for anything that needs one.
 
-      TODO(linux): `encrypt_sensitive_data` defaults to `false` upstream on
-      Linux (`true` on macOS/Windows), so extension `password`-type
-      preferences land in plaintext in `~/.local/share/vicinae/vicinae.db`'s
-      `storage_data_item` table instead of being SQLCipher-encrypted behind
-      a freedesktop Secret Service (gnome-keyring/KWallet) key. When a Linux
-      gregnix host gains this module, either set
-      `settings.encrypt_sensitive_data = true` here (requires a working
-      Secret Service provider at login) or explicitly document/accept the
-      plaintext-token trade-off.
+      `encrypt_sensitive_data` defaults to `true` here on every platform
+      (upstream defaults to `false` on Linux only), so extension
+      `password`-type preferences are SQLCipher-encrypted in
+      `~/.local/share/vicinae/vicinae.db` instead of stored in plaintext.
+      On Linux that needs a Secret Service provider at login (oo7 on NixOS
+      hosts).
     '';
 
     secretSettings = mkOpt jsonFormat.type { } ''
@@ -92,6 +89,16 @@ in
   };
 
   config = mkIf cfg.enable {
+    # On macOS the app comes from Homebrew (modules/darwin); on Linux, Home
+    # Manager installs it and runs `vicinae server` as a user service. Its
+    # own `settings` stay empty: this module writes the settings files.
+    programs.vicinae = mkIf pkgs.stdenv.hostPlatform.isLinux {
+      enable = true;
+      systemd.enable = true;
+    };
+
+    gregnix.programs.graphical.apps.vicinae.settings.encrypt_sensitive_data = lib.mkDefault true;
+
     sops.templates."vicinae-secret-settings" = mkIf (cfg.secretSettings != { }) {
       content = builtins.toJSON cfg.secretSettings;
     };
