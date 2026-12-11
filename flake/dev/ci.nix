@@ -9,7 +9,7 @@
       };
 
       # Markdown `dix diff` between <base-ref>'s and the working tree's
-      # system/home closures (the `darwin-*` and `home-*` checks) for this
+      # system/home closures (the `darwin-*`, `nixos-*` and `home-*` checks) for this
       # system.
       closure-diff = pkgs.writeShellApplication {
         name = "closure-diff";

@@ -18,9 +18,11 @@
         in
         licenses != [ ] && lib.all (license: license.redistributable or false) licenses;
 
-      machineConfigs = lib.filter (cfg: cfg.pkgs.stdenv.hostPlatform.system == system) (
-        lib.attrValues self.homeConfigurations ++ lib.attrValues self.darwinConfigurations
-      );
+      onSystem = lib.filter (cfg: cfg.pkgs.stdenv.hostPlatform.system == system);
+      nixosConfigs = onSystem (lib.attrValues self.nixosConfigurations);
+      machineConfigs =
+        onSystem (lib.attrValues self.homeConfigurations ++ lib.attrValues self.darwinConfigurations)
+        ++ nixosConfigs;
 
       roots = lib.unique (
         lib.attrValues (lib.filterAttrs (_: isRedistributable) self'.packages)
@@ -31,6 +33,11 @@
         # Unfree but redistributable, so Hydra skips it; only
         # nix-community.cachix.org has it, and only for x86_64-linux.
         ++ map (cfg: cfg.pkgs._7zip-zstd-rar) machineConfigs
+        # Out-of-tree kernel modules such as NVIDIA's: built against each
+        # host's exact kernel, and no public cache builds unfree modules.
+        ++ lib.filter isRedistributable (
+          lib.concatMap (cfg: cfg.config.boot.extraModulePackages) nixosConfigs
+        )
       );
     in
     {
