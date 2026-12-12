@@ -77,7 +77,10 @@ in
                 allowDiscards = true;
                 # Measures the unlock into PCR 15, so the TPM won't unseal
                 # again once any volume (even a swapped-in fake) is open.
-                crypttabExtraOpts = [ "tpm2-measure-pcr=yes" ];
+                crypttabExtraOpts = [
+                  "tpm2-device=auto"
+                  "tpm2-measure-pcr=yes"
+                ];
               };
               content = {
                 type = "btrfs";
