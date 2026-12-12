@@ -15,17 +15,43 @@ let
   xkb = osConfig.services.xserver.xkb or { };
   hasNvidia = osConfig.gregnix.hardware.gpu.nvidia.enable or false;
   hasBluetooth = osConfig.hardware.bluetooth.enable or false;
-  hasVicinae = config.gregnix.programs.graphical.apps.vicinae.enable;
 
-  workspaces = lib.genList (i: toString (i + 1)) 9;
+  # Values only Nix knows, handed to hyprland.lua as `local nix = { ... }`.
+  nixValues = {
+    env =
+      lib.optionalAttrs hasNvidia {
+        GBM_BACKEND = "nvidia-drm";
+        __GLX_VENDOR_LIBRARY_NAME = "nvidia";
+        NVD_BACKEND = "direct";
+      }
+      // lib.optionalAttrs (cfg.drmDevices != [ ]) {
+        AQ_DRM_DEVICES = lib.concatStringsSep ":" cfg.drmDevices;
+      };
+    inherit (cfg) monitors terminal;
+    kb_layout = xkb.layout or "us";
+    kb_options = xkb.options or "";
+    screenshot = "${lib.getExe pkgs.grim} -g \"$(${lib.getExe pkgs.slurp})\" - | ${lib.getExe' pkgs.wl-clipboard "wl-copy"}";
+  };
 in
 {
   options.gregnix.programs.graphical.wms.hyprland = with types; {
     enable = lib.mkEnableOption "Hyprland with a minimal desktop (bar, notifications, lock, idle)";
-    monitors = mkOpt (listOf str) [ ", preferred, auto, 1" ] ''
-      Hyprland `monitor` lines, by connector (`DP-2`) or by
-      `desc:<make> <model> <serial>`; `hyprctl monitors` shows both.
-    '';
+    monitors =
+      mkOpt (listOf (attrsOf str))
+        [
+          {
+            output = "";
+            mode = "preferred";
+            position = "auto";
+            scale = "1";
+          }
+        ]
+        ''
+          `hl.monitor` rules (`output`, `mode`, `position`, `scale`, all
+          strings). `output` is a connector (`DP-2`), `desc:<make> <model>
+          <serial>`, or empty for any other monitor; `hyprctl monitors` shows
+          both names.
+        '';
     terminal = mkOpt str "ghostty" "Terminal started with Super+Return.";
     drmDevices = mkOpt (listOf str) [ ] ''
       GPUs for Hyprland (`AQ_DRM_DEVICES`), primary renderer first. Paths
@@ -40,70 +66,11 @@ in
       package = null;
       portalPackage = null;
 
-      settings = {
-        "$mod" = "SUPER";
-
-        monitor = cfg.monitors;
-
-        env =
-          lib.optionals hasNvidia [
-            "GBM_BACKEND,nvidia-drm"
-            "__GLX_VENDOR_LIBRARY_NAME,nvidia"
-            "NVD_BACKEND,direct"
-          ]
-          ++ lib.optional (cfg.drmDevices != [ ]) "AQ_DRM_DEVICES,${lib.concatStringsSep ":" cfg.drmDevices}";
-
-        input = {
-          kb_layout = xkb.layout or "us";
-          kb_options = xkb.options or "";
-          follow_mouse = 1;
-        };
-
-        general = {
-          gaps_in = 4;
-          gaps_out = 8;
-          border_size = 2;
-        };
-
-        misc = {
-          disable_hyprland_logo = true;
-          disable_splash_rendering = true;
-        };
-
-        bind = [
-          "$mod, Return, exec, ${cfg.terminal}"
-          "$mod, Q, killactive,"
-          "$mod SHIFT, E, exit,"
-          "$mod, F, fullscreen,"
-          "$mod, V, togglefloating,"
-          "$mod, Escape, exec, loginctl lock-session"
-          "$mod, left, movefocus, l"
-          "$mod, right, movefocus, r"
-          "$mod, up, movefocus, u"
-          "$mod, down, movefocus, d"
-          "$mod SHIFT, left, movewindow, l"
-          "$mod SHIFT, right, movewindow, r"
-          "$mod SHIFT, up, movewindow, u"
-          "$mod SHIFT, down, movewindow, d"
-          ", Print, exec, ${lib.getExe pkgs.grim} -g \"$(${lib.getExe pkgs.slurp})\" - | ${lib.getExe' pkgs.wl-clipboard "wl-copy"}"
-        ]
-        ++ lib.optional hasVicinae "$mod, D, exec, vicinae toggle"
-        ++ lib.concatMap (ws: [
-          "$mod, ${ws}, workspace, ${ws}"
-          "$mod SHIFT, ${ws}, movetoworkspace, ${ws}"
-        ]) workspaces;
-
-        bindm = [
-          "$mod, mouse:272, movewindow"
-          "$mod, mouse:273, resizewindow"
-        ];
-
-        bindel = [
-          ", XF86AudioRaiseVolume, exec, wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"
-          ", XF86AudioLowerVolume, exec, wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"
-        ];
-        bindl = [ ", XF86AudioMute, exec, wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle" ];
-      };
+      # Hyprland 0.57+ only reads hyprland.lua; the config itself is plain Lua.
+      extraConfig = ''
+        local nix = ${lib.generators.toLua { } nixValues}
+      ''
+      + builtins.readFile ./hyprland.lua;
     };
 
     home.packages = [ pkgs.wl-clipboard ];
@@ -175,7 +142,8 @@ in
           general = {
             lock_cmd = "pidof hyprlock || hyprlock";
             before_sleep_cmd = "loginctl lock-session";
-            after_sleep_cmd = "hyprctl dispatch dpms on";
+            # hyprctl dispatch takes a Lua dispatcher since 0.57.
+            after_sleep_cmd = "hyprctl dispatch 'hl.dsp.dpms({ action = \"on\" })'";
           };
           listener = [
             {
@@ -184,8 +152,8 @@ in
             }
             {
               timeout = 900;
-              on-timeout = "hyprctl dispatch dpms off";
-              on-resume = "hyprctl dispatch dpms on";
+              on-timeout = "hyprctl dispatch 'hl.dsp.dpms({ action = \"off\" })'";
+              on-resume = "hyprctl dispatch 'hl.dsp.dpms({ action = \"on\" })'";
             }
           ];
         };
