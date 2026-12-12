@@ -32,7 +32,17 @@ in
     };
 
     programs.graphical.apps.steam.enable = true;
-    services.nut.enable = true;
+    services = {
+      nut.enable = true;
+      openssh = {
+        enable = true;
+        authorizedKeys = [
+          # Secretive (Secure Enclave) key on the Mac.
+          "ecdsa-sha2-nistp384 AAAAE2VjZHNhLXNoYTItbmlzdHAzODQAAAAIbmlzdHAzODQAAABhBF6CFTchqSE3pCwo+MEOFfr8nZSrUxgIIqo1WzuSIunhNgXVqcBrTMRgZ0KFeaCI83iCE/JaVPUhsH1KLKBI3TVqW/Qzbh6MJocKpI5ceogzZ2BM57crYRQ4wm+YWJ41sA=="
+        ];
+      };
+    };
+    system.networking.mdns.enable = true;
   };
 
   # Newest kernel, like Fedora. If nixpkgs marks the 580 legacy driver broken
