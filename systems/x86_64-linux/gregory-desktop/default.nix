@@ -42,7 +42,10 @@ in
         ];
       };
     };
-    system.networking.mdns.enable = true;
+    system = {
+      boot.secureBoot = true;
+      networking.mdns.enable = true;
+    };
   };
 
   # Newest kernel, like Fedora. If nixpkgs marks the 580 legacy driver broken
