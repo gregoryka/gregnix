@@ -43,7 +43,10 @@ in
       };
     };
     system = {
-      boot.secureBoot = true;
+      boot = {
+        secureBoot = true;
+        rebootForBitlocker = true;
+      };
       networking.mdns.enable = true;
     };
   };
