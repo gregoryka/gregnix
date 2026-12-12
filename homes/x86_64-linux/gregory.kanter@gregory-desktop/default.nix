@@ -17,14 +17,18 @@
           kitty.enable = true;
           ghostty.enable = true;
         };
+        tools.antigravity-cli.enable = true;
       };
 
       graphical = {
         browsers.firefox.enable = true;
 
-        apps.vicinae = {
-          enable = true;
-          settings.telemetry.system_info = false;
+        apps = {
+          antigravity-hub.enable = true;
+          vicinae = {
+            enable = true;
+            settings.telemetry.system_info = false;
+          };
         };
 
         wms.hyprland = {
