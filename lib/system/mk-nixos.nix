@@ -94,6 +94,7 @@ patchedInputs.nixpkgs.lib.nixosSystem {
     }
 
     patchedInputs.home-manager.nixosModules.home-manager
+    patchedInputs.lanzaboote.nixosModules.lanzaboote
     patchedInputs.sops-nix.nixosModules.sops
     patchedInputs.disko.nixosModules.disko
 
