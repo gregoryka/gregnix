@@ -19,7 +19,10 @@
         };
         tools = {
           antigravity-cli.enable = true;
-          git.identities.github-personal.signingKey = "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBM+Wzo4Q4B1a5bpGYCZShfoR1WTdVqQhs1uyRlSTaf+vJB64ZtFjK6Mn/8CyusqIBGGIDF8+dWO/NLxYTTmABIk=";
+          git = {
+            signingAgent = config.gregnix.services.ssh-tpm-agent.socket;
+            identities.github-personal.signingKey = "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBM+Wzo4Q4B1a5bpGYCZShfoR1WTdVqQhs1uyRlSTaf+vJB64ZtFjK6Mn/8CyusqIBGGIDF8+dWO/NLxYTTmABIk=";
+          };
           ssh.hosts."github.com" = {
             user = "git";
             identityAgent = config.gregnix.services.ssh-tpm-agent.socket;
