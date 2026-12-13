@@ -39,6 +39,7 @@
 
         apps = {
           antigravity-hub.enable = true;
+          jellyfin-desktop.enable = true;
           ssh-askpass.enable = true;
           vicinae = {
             enable = true;
