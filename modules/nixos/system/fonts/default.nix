@@ -18,8 +18,8 @@ in
       # DejaVu, Liberation, Noto Color Emoji and friends, so non-Latin text
       # (including Hebrew) and emoji have a fallback.
       enableDefaultPackages = true;
-      # Same terminal font as the Mac ("Monaspace Neon NF").
-      packages = [ pkgs.monaspace ];
+      # Same terminal font as the Mac ("MonaspiceNe Nerd Font").
+      packages = [ pkgs.nerd-fonts.monaspace ];
     };
   };
 }
