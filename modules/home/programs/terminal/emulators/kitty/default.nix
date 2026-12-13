@@ -18,9 +18,9 @@ in
   options.gregnix.programs.terminal.emulators.kitty = with types; {
     enable = lib.mkEnableOption "the kitty terminal emulator";
 
-    font = mkOpt str "Monaspace Neon NF" ''
+    font = mkOpt str "MonaspiceNe Nerd Font" ''
       `font_family` for kitty. Defaults to the Nerd Font-patched variant
-      shipped by `pkgs.monaspace` (see `gregnix.system.fonts`), so
+      shipped by `pkgs.nerd-fonts.monaspace` (see `gregnix.system.fonts`), so
       terminal icons (eza, starship, etc.) render without a separate
       symbol-fallback font.
     '';

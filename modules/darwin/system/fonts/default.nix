@@ -19,7 +19,7 @@ in
     # automatically fall back to a separate font for Private Use Area
     # codepoints, so the icons need to be baked into the font actually
     # selected in the terminal. Set your terminal's font to
-    # "Monaspace Neon NF".
-    fonts.packages = [ pkgs.monaspace ];
+    # "MonaspiceNe Nerd Font".
+    fonts.packages = [ pkgs.nerd-fonts.monaspace ];
   };
 }
