@@ -30,6 +30,8 @@ let
   githubWorkOrg = "Sentinel-One";
   githubWorkAlias = "github-s1";
 
+  artifactoryUsername = "gregory.kanter";
+
   gheSigningKey = "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBCDj6syYjOR2dZ6kSDr41O2G3+A3cmLFD6bKtw0y5r2bJHtPcle7PodSWI0wYdn0BPHD/7Lrn3qthIhpr6hBCPA=";
 
   gheHostKeys = [
@@ -118,6 +120,18 @@ in
       hostPath = config.sops.placeholder.artifactory_npm_registry;
     };
 
+    gregnix.programs.terminal.tools.uv = {
+      enable = true;
+      settings.index = [
+        {
+          name = "artifactory";
+          url = "https://${artifactoryUsername}@${config.sops.placeholder.artifactory_pypi_registry}";
+          default = true;
+          authenticate = "always";
+        }
+      ];
+    };
+
     gregnix.programs.terminal.tools.qodo = {
       enable = true;
       sdkUrlSopsFile = qodoSecretsFile;
@@ -147,6 +161,7 @@ in
       sso_start_url.sopsFile = awsSecretsFile;
       sso_role_name.sopsFile = awsSecretsFile;
       artifactory_npm_registry.sopsFile = artifactorySharedSecretsFile;
+      artifactory_pypi_registry.sopsFile = artifactorySharedSecretsFile;
       ghe_domain.sopsFile = gitSecretsFile;
       email.sopsFile = userSecretsFile;
     };
