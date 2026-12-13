@@ -32,7 +32,10 @@ in
     };
 
     programs.graphical.apps.steam.enable = true;
+    suites.media.enable = true;
+
     services = {
+      jellyfin.hardwareAcceleration = "nvenc";
       nut.enable = true;
       openssh = {
         enable = true;
@@ -40,6 +43,10 @@ in
           # Secretive (Secure Enclave) key on the Mac.
           "ecdsa-sha2-nistp384 AAAAE2VjZHNhLXNoYTItbmlzdHAzODQAAAAIbmlzdHAzODQAAABhBF6CFTchqSE3pCwo+MEOFfr8nZSrUxgIIqo1WzuSIunhNgXVqcBrTMRgZ0KFeaCI83iCE/JaVPUhsH1KLKBI3TVqW/Qzbh6MJocKpI5ceogzZ2BM57crYRQ4wm+YWJ41sA=="
         ];
+      };
+      qbittorrent = {
+        openTorrentPort = true;
+        useVueTorrent = true;
       };
     };
     system = {
