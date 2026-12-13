@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  pkgs,
 
   ...
 }:
@@ -22,5 +23,9 @@ in
 
     # Access to /dev/tpmrm0 without root.
     gregnix.user.extraGroups = [ "tss" ];
+
+    # Provides /run/current-system/sw/bin/request-key so kernel keyring
+    # lookups (e.g. ssh-tpm-agent PIN caching) return ENOKEY instead of ENOENT.
+    environment.systemPackages = [ pkgs.keyutils ];
   };
 }

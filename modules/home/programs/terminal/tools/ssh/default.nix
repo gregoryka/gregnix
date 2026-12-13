@@ -24,6 +24,28 @@ let
 
   cfg = config.gregnix.programs.terminal.tools.ssh;
 
+  hasSopsSecrets = config.sops.secrets != { };
+
+  extraConfigPath =
+    if hasSopsSecrets then
+      config.sops.templates."ssh-extra-config".path
+    else
+      "${config.xdg.configHome}/ssh/extra-config";
+
+  extraKnownHostsPath =
+    if hasSopsSecrets then
+      config.sops.templates."ssh-extra-known-hosts".path
+    else
+      "${config.xdg.configHome}/ssh/extra-known-hosts";
+
+  extraKnownHostsSource =
+    if hasSopsSecrets then
+      config.sops.templates."ssh-extra-known-hosts".path
+    else
+      config.xdg.configFile."ssh/extra-known-hosts".source;
+
+  extraKnownHostsContent = concatStringsSep "\n" cfg.extraKnownHosts;
+
   hostPatternOf = name: host: if host.hostPattern != null then host.hostPattern else name;
 
   knownHostsKeyOf =
@@ -172,7 +194,7 @@ in
   };
 
   config = mkIf cfg.enable (mkMerge [
-    {
+    (mkIf hasSopsSecrets {
       # Rendered unconditionally (content may be empty) so their presence in
       # `sops.templates` never depends on `cfg.extraConfig`/`extraKnownHosts`,
       # which themselves may read `sops.placeholder.*` -- placeholders only
@@ -180,13 +202,23 @@ in
       # *keys* on the same values would be a dependency cycle.
       sops.templates = {
         "ssh-extra-config".content = cfg.extraConfig;
-        "ssh-extra-known-hosts".content = concatStringsSep "\n" cfg.extraKnownHosts;
+        "ssh-extra-known-hosts".content = extraKnownHostsContent;
       };
-
+    })
+    (mkIf (!hasSopsSecrets) {
+      # sops-nix home-manager only materializes `sops.templates` when
+      # `sops.secrets != {}`, so hosts without sops secrets fall back to
+      # `xdg.configFile`.
+      xdg.configFile = {
+        "ssh/extra-config".text = cfg.extraConfig;
+        "ssh/extra-known-hosts".text = extraKnownHostsContent;
+      };
+    })
+    {
       programs.ssh = {
         enable = true;
         enableDefaultConfig = false;
-        includes = [ config.sops.templates."ssh-extra-config".path ];
+        includes = [ extraConfigPath ];
 
         settings."*" = {
           AddKeysToAgent = "yes";
@@ -208,7 +240,7 @@ in
           # read-only store symlinks.
           UserKnownHostsFile = [
             "~/.ssh/known_hosts"
-            config.sops.templates."ssh-extra-known-hosts".path
+            extraKnownHostsPath
           ];
         };
       };
@@ -222,7 +254,7 @@ in
       home.activation.syncNixKnownHosts = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
         run install -d -m700 "$HOME/.ssh"
         run touch "$HOME/.ssh/known_hosts"
-        extraKnownHosts="${config.sops.templates."ssh-extra-known-hosts".path}"
+        extraKnownHosts="${extraKnownHostsSource}"
         if [[ -s "$extraKnownHosts" ]]; then
           while IFS= read -r hostKeyLine || [[ -n "$hostKeyLine" ]]; do
             [[ -z "$hostKeyLine" ]] && continue
