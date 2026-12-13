@@ -102,6 +102,12 @@ in
     enable = mkEnableOption "Git";
     signByDefault = mkOpt types.bool true "Whether to sign commits by default.";
     userName = mkOpt types.str user.fullName "The name to configure git with.";
+    signingAgent = mkOpt (types.nullOr types.str) null ''
+      SSH agent socket path to export as `SSH_AUTH_SOCK` when git runs
+      `ssh-keygen` for commit/tag signing (since `ssh-keygen -Y sign`
+      ignores `ssh_config`'s `IdentityAgent`). Supports shell variable
+      expansion such as `''${XDG_RUNTIME_DIR}` or `$HOME`.
+    '';
 
     identities = mkOpt (types.attrsOf (
       types.submodule {
@@ -210,6 +216,29 @@ in
         };
       };
     }
+
+    (mkIf (cfg.signingAgent != null) (
+      let
+        # `ssh-keygen -Y sign` ignores ssh_config's `IdentityAgent` and
+        # only reads `SSH_AUTH_SOCK`. Wrap it so commit/tag signing uses
+        # the configured agent socket even when `SSH_AUTH_SOCK` is unset
+        # or points elsewhere.
+        signingProgram = pkgs.writeShellApplication {
+          name = "git-ssh-keygen";
+          runtimeInputs = [ pkgs.openssh ];
+          text = concatStringsSep "\n" (
+            lib.optional (lib.hasInfix "XDG_RUNTIME_DIR" cfg.signingAgent) '': "''${XDG_RUNTIME_DIR:=/run/user/$EUID}"''
+            ++ [
+              ''export SSH_AUTH_SOCK="${cfg.signingAgent}"''
+              ''exec ssh-keygen "$@"''
+            ]
+          );
+        };
+      in
+      {
+        programs.git.signing.signer = lib.getExe signingProgram;
+      }
+    ))
 
     (mkIf (cfg.identities != { }) (mkMerge [
       (mkIf hasSopsSecrets {
