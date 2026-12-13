@@ -21,6 +21,21 @@ let
       "turing"
     ];
 
+  # nvidia-vaapi-driver needs CUDA/NVDEC access to /dev/nvidia* and ioctls
+  # that Firefox's RDD sandbox blocks. Wrapping Firefox ensures it applies
+  # regardless of how Firefox is launched (e.g., via systemd/vicinae).
+  firefoxPackage =
+    if hasNvidia then
+      pkgs.firefox.overrideAttrs (old: {
+        makeWrapperArgs = (old.makeWrapperArgs or [ ]) ++ [
+          "--set-default"
+          "MOZ_DISABLE_RDD_SANDBOX"
+          "1"
+        ];
+      })
+    else
+      pkgs.firefox;
+
   # Defaults, still changeable in about:config.
   pref = value: {
     Value = value;
@@ -41,7 +56,7 @@ in
   config = lib.mkIf cfg.enable {
     programs.firefox = {
       enable = true;
-      package = if isLinux then pkgs.firefox else null;
+      package = if isLinux then firefoxPackage else null;
 
       # See: https://mozilla.github.io/policy-templates/
       policies = {
