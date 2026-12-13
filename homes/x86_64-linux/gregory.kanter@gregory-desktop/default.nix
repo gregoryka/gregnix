@@ -44,6 +44,7 @@
             enable = true;
             settings.telemetry.system_info = false;
           };
+          vscode.enable = true;
         };
 
         wms.hyprland = {
