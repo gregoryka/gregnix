@@ -11,12 +11,15 @@ let
     mkEnableOption
     mkIf
     mkMerge
+    attrValues
+    filter
     mapAttrs'
     mapAttrsToList
     nameValuePair
     concatStringsSep
     concatMap
     partition
+    optionalAttrs
     optionalString
     ;
   inherit (lib.gregnix) mkOpt;
@@ -26,7 +29,42 @@ let
 
   repoCache = lib.getExe pkgs.gregnix.git-repo-cache;
 
+  hasSopsSecrets = config.sops.secrets != { };
+
   identityTemplateName = name: "git-identity-${name}";
+  identityFileName = name: "git/identity-${name}";
+
+  identityPath =
+    name:
+    if hasSopsSecrets then
+      config.sops.templates.${identityTemplateName name}.path
+    else
+      "${config.xdg.configHome}/${identityFileName name}";
+
+  identitiesPath =
+    if hasSopsSecrets then
+      config.sops.templates."git-identities".path
+    else
+      "${config.xdg.configHome}/git/identities";
+
+  allowedSignersPath =
+    if hasSopsSecrets then
+      config.sops.templates."git-allowed-signers".path
+    else
+      "${config.xdg.configHome}/git/allowed-signers";
+
+  identityContent =
+    identity:
+    lib.generators.toGitINI (
+      lib.recursiveUpdate {
+        user = {
+          inherit (identity) email;
+        }
+        // optionalAttrs (identity.signingKey != "") {
+          signingKey = "key::${identity.signingKey}";
+        };
+      } identity.settings
+    );
 
   # For each identity's remotes, emit both the ssh (git@) and https
   # includeIf conditions pointing at that identity's rendered file.
@@ -39,7 +77,7 @@ let
   identityIncludes = concatMap (
     identity:
     let
-      path = config.sops.templates.${identityTemplateName identity.name}.path;
+      path = identityPath identity.name;
       sshOwner = if identity.owner == null then "*" else identity.owner;
       httpsOwner = optionalString (identity.owner != null) "/${identity.owner}";
     in
@@ -50,6 +88,14 @@ let
         path = ${path}
     '') identity.remotes
   ) (identitiesByScope.wrong ++ identitiesByScope.right);
+
+  identitiesContent = concatStringsSep "\n" identityIncludes;
+
+  allowedSignersContent = concatStringsSep "\n" (
+    map (identity: "${identity.email} ${identity.signingKey}") (
+      filter (identity: identity.signingKey != "") (attrValues cfg.identities)
+    )
+  );
 in
 {
   options.gregnix.programs.terminal.tools.git = {
@@ -165,34 +211,45 @@ in
       };
     }
 
-    (mkIf (cfg.identities != { }) {
-      sops.templates =
-        mapAttrs' (
-          name: identity:
-          nameValuePair (identityTemplateName name) {
-            content = lib.generators.toGitINI (
-              lib.recursiveUpdate {
-                user = {
-                  inherit (identity) email;
-                  signingKey = "key::${identity.signingKey}";
-                };
-              } identity.settings
-            );
-          }
-        ) cfg.identities
-        // {
-          "git-identities".content = concatStringsSep "\n" identityIncludes;
-          # `gpg.ssh.allowedSignersFile` format: "<principal> <key-type> <key>".
-          "git-allowed-signers".content = concatStringsSep "\n" (
-            mapAttrsToList (_name: identity: "${identity.email} ${identity.signingKey}") cfg.identities
-          );
+    (mkIf (cfg.identities != { }) (mkMerge [
+      (mkIf hasSopsSecrets {
+        sops.templates =
+          mapAttrs' (
+            name: identity:
+            nameValuePair (identityTemplateName name) {
+              content = identityContent identity;
+            }
+          ) cfg.identities
+          // {
+            "git-identities".content = identitiesContent;
+            # `gpg.ssh.allowedSignersFile` format: "<principal> <key-type> <key>".
+            "git-allowed-signers".content = allowedSignersContent;
+          };
+      })
+      (mkIf (!hasSopsSecrets) {
+        # sops-nix home-manager only materializes `sops.templates` when
+        # `sops.secrets != {}`, so hosts without sops secrets fall back to
+        # `xdg.configFile`.
+        xdg.configFile =
+          mapAttrs' (
+            name: identity:
+            nameValuePair (identityFileName name) {
+              text = identityContent identity;
+            }
+          ) cfg.identities
+          // {
+            "git/identities".text = identitiesContent;
+            # `gpg.ssh.allowedSignersFile` format: "<principal> <key-type> <key>".
+            "git/allowed-signers".text = allowedSignersContent;
+          };
+      })
+      {
+        programs.git = {
+          includes = [ { path = identitiesPath; } ];
+          settings.gpg.ssh.allowedSignersFile = allowedSignersPath;
         };
-
-      programs.git = {
-        includes = [ { path = config.sops.templates."git-identities".path; } ];
-        settings.gpg.ssh.allowedSignersFile = config.sops.templates."git-allowed-signers".path;
-      };
-    })
+      }
+    ]))
 
     (mkIf cfg.repoCache.enable {
       home.packages = [ pkgs.gregnix.git-repo-cache ];
