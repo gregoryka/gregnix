@@ -13,20 +13,13 @@ let
   cfg = config.gregnix.programs.graphical.wms.hyprland;
 
   xkb = osConfig.services.xserver.xkb or { };
-  hasNvidia = osConfig.gregnix.hardware.gpu.nvidia.enable or false;
   hasBluetooth = osConfig.hardware.bluetooth.enable or false;
 
   # Values only Nix knows, handed to hyprland.lua as `local nix = { ... }`.
   nixValues = {
-    env =
-      lib.optionalAttrs hasNvidia {
-        GBM_BACKEND = "nvidia-drm";
-        __GLX_VENDOR_LIBRARY_NAME = "nvidia";
-        NVD_BACKEND = "direct";
-      }
-      // lib.optionalAttrs (cfg.drmDevices != [ ]) {
-        AQ_DRM_DEVICES = lib.concatStringsSep ":" cfg.drmDevices;
-      };
+    env = lib.optionalAttrs (cfg.drmDevices != [ ]) {
+      AQ_DRM_DEVICES = lib.concatStringsSep ":" cfg.drmDevices;
+    };
     inherit (cfg) monitors terminal;
     kb_layout = xkb.layout or "us";
     kb_options = xkb.options or "";
