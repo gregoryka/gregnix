@@ -12,19 +12,21 @@ app="${APP_SLUG}[bot]"
 no_ref=0000000000000000000000000000000000000000
 jq -e '.nodes.root' "$UPDATE_DIR/flake.lock" > /dev/null
 
-# Prints "<committer login> <tree> <parents, comma-separated>".
+# Prints "<author login> <committer login> <tree> <parents, comma-separated>".
 describe() {
   gh api "repos/$GH_REPO/commits/$1" \
-    --jq '"\(.committer.login // "-") \(.commit.tree.sha) \([.parents[].sha] | join(","))"'
+    --jq '"\(.author.login // "-") \(.committer.login // "-") \(.commit.tree.sha) \([.parents[].sha] | join(","))"'
 }
 
-# Discover only knows a bot made the head; replace it only if it was this
-# App, or if the branch is already merged.
+# Discover only knows a bot made the head; replace it only if this App
+# authored it through the API (committed as web-flow), or if the branch is
+# already merged.
 if [ -n "$BRANCH_HEAD" ]; then
-  read -r committer _ _ < <(describe "$BRANCH_HEAD")
+  read -r author committer _ _ < <(describe "$BRANCH_HEAD")
   status="$(gh api "repos/$GH_REPO/compare/$BASE_SHA...$BRANCH_HEAD" --jq .status)"
-  if [ "$committer" != "$app" ] && [ "$status" != identical ] && [ "$status" != behind ]; then
-    echo "::warning::$branch was last committed by $committer, not $app; leaving it alone"
+  if { [ "$author" != "$app" ] || [ "$committer" != web-flow ]; } &&
+    [ "$status" != identical ] && [ "$status" != behind ]; then
+    echo "::warning::$branch head was authored by $author and committed by $committer, not by $app through the API; leaving it alone"
     exit 0
   fi
 fi
@@ -58,7 +60,7 @@ if ! gh api graphql -f query="$update_refs" -f repo="$repo_id" -f name="refs/hea
   fi
   # A rerun of this job after it moved the branch but failed before the PR:
   # the branch already holds this exact update, so only the PR is missing.
-  if [ -z "$now" ] || [ "$(describe "$now")" != "$app $tree $BASE_SHA" ]; then
+  if [ -z "$now" ] || [ "$(describe "$now")" != "$app web-flow $tree $BASE_SHA" ]; then
     echo "::warning::$branch changed since discovery; leaving it alone"
     exit 0
   fi
