@@ -11,6 +11,7 @@
     ./devshells.nix
     ./tests.nix
     ./treefmt.nix
+    ./update-groups.nix
   ];
 
   perSystem =
