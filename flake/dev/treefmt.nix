@@ -20,6 +20,7 @@
             enable = true;
             no-lambda-arg = true;
           };
+          shellcheck.enable = true;
           nixfmt = {
             enable = true;
             package = pkgs.nixfmt;

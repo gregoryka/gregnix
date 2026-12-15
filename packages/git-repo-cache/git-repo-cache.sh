@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # git-repo-cache: one store per machine of bare git repos, keyed by upstream
 # URL. Adopted repos and their submodules borrow objects from it through
 # alternates (`submodule.alternateLocation=superproject`), so each history is
