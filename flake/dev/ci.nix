@@ -23,6 +23,18 @@
         meta.description = "Print a dix closure diff against a base git ref as Markdown";
       };
 
+      # JSON of the checks per system that CI has to build: every check, or
+      # with a <base-ref> only those that changed.
+      changed-checks = pkgs.writeShellApplication {
+        name = "changed-checks";
+        runtimeInputs = [
+          pkgs.git
+          pkgs.jq
+        ];
+        text = builtins.readFile ./ci/changed-checks.sh;
+        meta.description = "Print the checks per system that differ from a base git ref as JSON";
+      };
+
       # Markdown table of the root flake inputs whose locked revision differs
       # between <base-ref>'s flake.lock and the working tree's.
       input-changes = pkgs.writeShellApplication {
@@ -38,6 +50,7 @@
     in
     {
       apps = {
+        changed-checks = mkApp changed-checks;
         closure-diff = mkApp closure-diff;
         input-changes = mkApp input-changes;
       };
