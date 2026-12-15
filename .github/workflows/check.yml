@@ -17,6 +17,8 @@ jobs:
   eval:
     name: Evaluate all systems
     runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.changed.outputs.matrix }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -27,6 +29,20 @@ jobs:
 
       - name: Evaluate every output
         run: nix flake check --no-build --all-systems
+
+      # PRs build only the checks whose derivation differs from the base
+      # branch's; pushes build every check.
+      - name: Find the checks to build
+        id: changed
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          checks="$(nix run .#changed-checks -- ${BASE_SHA:+"$BASE_SHA"})"
+          matrix="$(jq -c '{"x86_64-linux": "ubuntu-latest", "aarch64-darwin": "macos-latest"} as $runners
+            | [to_entries[] | select(.value != [] and $runners[.key] != null)
+               | {system: .key, runner: $runners[.key], checks: .value}]' <<< "$checks")"
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+          echo "Checks to build: $matrix"
 
       - name: Check the nixpkgs inputs
         run: nix run --inputs-from . nixpkgs#flake-checker -- --no-telemetry --fail-mode
@@ -45,14 +61,13 @@ jobs:
 
   build:
     name: Build (${{ matrix.system }})
+    needs: eval
+    # GitHub fails a matrix with no entries.
+    if: needs.eval.outputs.matrix != '[]'
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - system: x86_64-linux
-            runner: ubuntu-latest
-          - system: aarch64-darwin
-            runner: macos-latest
+        include: ${{ fromJSON(needs.eval.outputs.matrix) }}
     runs-on: ${{ matrix.runner }}
     # The Cachix token is in the `cachix` environment, which only main can
     # use; other runs get no environment, so PR code never sees the token.
@@ -65,8 +80,16 @@ jobs:
 
       - uses: ./.github/actions/setup-nix
 
-      - name: Build every check
-        run: nix flake check --print-build-logs --keep-going
+      - name: Build the checks
+        env:
+          SYSTEM: ${{ matrix.system }}
+          CHECKS: ${{ toJSON(matrix.checks) }}
+        run: |
+          installables=()
+          while IFS= read -r installable; do
+            installables+=("$installable")
+          done < <(jq -r --arg system "$SYSTEM" '.[] | ".#checks.\($system).\"\(.)\""' <<< "$CHECKS")
+          nix build --no-link --print-build-logs --keep-going "${installables[@]}"
 
       # Pushes the closure of flake/dev/cachix.nix's roots; cachix skips the
       # paths cache.nixos.org already has.
@@ -145,27 +168,33 @@ jobs:
 
   # Separate from the jobs that evaluate and build the PR's code, so that
   # code never runs with a token that can write to the PR.
+  # Also the PR's only required check for evaluation and builds, since a
+  # build with nothing to build is skipped.
   comment:
-    name: Post closure diff
+    name: Checks passed
     needs: [eval, build]
-    if: >-
-      always() && github.event_name == 'pull_request' &&
-      github.event.pull_request.head.repo.full_name == github.repository
+    if: always() && github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       pull-requests: write # Creates or updates the closure-diff comment
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
         with:
           path: diffs
           merge-multiple: true
 
+      # Fork PRs get a read-only token, so they get no comment.
       - name: Create or update the comment
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          EVAL: ${{ needs.eval.result }}
+          MATRIX: ${{ needs.eval.outputs.matrix }}
         run: |
           marker='<!-- gregnix-closure-diff -->'
           {
@@ -173,8 +202,13 @@ jobs:
             cat diffs/input-changes.md 2>/dev/null || echo 'Flake input changes: unavailable (evaluation failed).'
             for system in x86_64-linux aarch64-darwin; do
               echo
-              cat "diffs/closure-diff-$system.md" 2>/dev/null \
-                || echo "Closure changes ($system): unavailable (build failed)."
+              if [ -f "diffs/closure-diff-$system.md" ]; then
+                cat "diffs/closure-diff-$system.md"
+              elif [ "$EVAL" = success ] && ! jq -e --arg s "$system" 'any(.[]; .system == $s)' <<< "$MATRIX" > /dev/null; then
+                echo "Closure changes ($system): none (no check changed)."
+              else
+                echo "Closure changes ($system): unavailable (build failed)."
+              fi
             done
           } > body.md
           # GitHub rejects comments over 65536 characters.
@@ -191,4 +225,20 @@ jobs:
             gh api --method PATCH "repos/$GH_REPO/issues/comments/$id" -F body=@body.md > /dev/null
           else
             gh pr comment "$PR" --body-file body.md
+          fi
+
+      - name: Require evaluation and builds to pass
+        if: always()
+        env:
+          EVAL: ${{ needs.eval.result }}
+          BUILD: ${{ needs.build.result }}
+          MATRIX: ${{ needs.eval.outputs.matrix }}
+        run: |
+          if [ "$EVAL" != success ]; then
+            echo "::error::Evaluation: $EVAL"
+            exit 1
+          fi
+          if [ "$BUILD" != success ] && ! { [ "$BUILD" = skipped ] && [ "$MATRIX" = '[]' ]; }; then
+            echo "::error::Build: $BUILD"
+            exit 1
           fi
