@@ -11,11 +11,12 @@ set -euo pipefail
 prefix=update/inputs-
 branches_json="$RUNNER_TEMP/branches.json"
 
-# Made through the API by an App: a bot authored and committed it, and
-# GitHub signed it. An amend or a push by anyone else changes the committer.
+# Made through the API by an App: a bot authored it, and GitHub committed
+# and signed it as web-flow. An amend changes the committer; an edit in the
+# web UI changes the author.
 by_bot() {
   [ "$(gh api "repos/$GH_REPO/commits/$1" \
-    --jq '.author.type == "Bot" and .committer.type == "Bot" and .commit.verification.verified')" = true ]
+    --jq '.author.type == "Bot" and .committer.login == "web-flow" and .commit.verification.verified')" = true ]
 }
 
 branches() {
