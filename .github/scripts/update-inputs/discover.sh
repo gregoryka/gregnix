@@ -19,21 +19,21 @@ by_bot() {
 }
 
 branches() {
-  local prs ref head branch group pr base commits status ahead why
-  prs="$(gh pr list --state open --limit 100 --json number,headRefName,baseRefName,isCrossRepository,commits |
+  local prs ref head branch group pr base status ahead why
+  prs="$(gh pr list --state open --limit 100 --json number,headRefName,baseRefName,isCrossRepository |
     jq --arg prefix "$prefix" '[.[] | select((.isCrossRepository | not) and (.headRefName | startswith($prefix)))]')"
 
   gh api "repos/$GH_REPO/git/matching-refs/heads/$prefix" --jq '.[] | "\(.ref) \(.object.sha)"' |
     while read -r ref head; do
       branch="${ref#refs/heads/}"
       group="${branch#"$prefix"}"
-      read -r pr base commits < <(jq -r --arg b "$branch" \
-        'first(.[] | select(.headRefName == $b) | "\(.number) \(.baseRefName) \(.commits | length)") // ""' <<< "$prs")
+      read -r pr base < <(jq -r --arg b "$branch" \
+        'first(.[] | select(.headRefName == $b) | "\(.number) \(.baseRefName)") // ""' <<< "$prs")
       why=""
       if [ -n "$pr" ]; then
         if [ "$base" != main ]; then
           why="$branch: PR #$pr targets $base, not main; leaving it alone"
-        elif [ "$commits" != 1 ] || ! by_bot "$head"; then
+        elif [ "$(gh api "repos/$GH_REPO/pulls/$pr" --jq .commits)" != 1 ] || ! by_bot "$head"; then
           why="$branch has commits not made by the workflow; leaving PR #$pr alone"
         fi
       else
