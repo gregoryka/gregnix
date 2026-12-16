@@ -16,11 +16,11 @@ let
   inherit (pkgs) sonarqube-cli;
 
   # Signatures for the nixpkgs version below; bump them together.
-  version = "1.11.0.16877";
+  version = "1.14.0.18819";
   signatureHashes = {
-    x86_64-linux = "sha256-30h1h+h/u9xz4MphniGiJUM2qMwPcngBcehekoUfjgA=";
-    aarch64-linux = "sha256-PMmJJCRQHqIphu4TfrK6O1L7XDQhCNuxzra6o47AqEQ=";
-    aarch64-darwin = "sha256-IQA7wGSIsiRFMwItmGpkAsinPbW6XLtZBBfWFOo5qo0=";
+    x86_64-linux = "sha256-dSbCAwsLkKp/P1cfswXuK3wYPe9xrCaGBOUfN0KbpIQ=";
+    aarch64-linux = "sha256-eiYzUjFyrO1PGUnI1pZt+TiQ0LZJVmkeqOcKF45EpVA=";
+    aarch64-darwin = "sha256-KR0yLsG0NNg45fipIqv1Aag/TUMsuw82oAP2VsrGn5g=";
   };
 in
 assert lib.assertMsg (sonarqube-cli.version == version)
