@@ -13,18 +13,18 @@
   ...
 }:
 let
-  version = "2.53.1.13823";
+  version = "2.55.0.13968";
 
   releases = {
     aarch64-darwin = {
       platform = "macos-arm64";
-      hash = "sha256-sTtkNlRjW12VU3JRl/672JugZfHlhrJ6lQ88h1Lwj8g=";
-      signatureHash = "sha256-lemvIw9WFiZ5LD2uFngJSrssam2XFEJdPQvSy2HacQE=";
+      hash = "sha256-gUl9lVBujXFGhjkxvBkZsOw96S9rG8iRLQM1GQkV+Uk=";
+      signatureHash = "sha256-nX4ePswWl3ejtiGVwEZy1AsTUR+ze9nDtIO6NZypbH4=";
     };
     x86_64-linux = {
       platform = "linux-x86-64";
-      hash = "sha256-T2fwKWyhnzWPrjvzLEMKHA5VslPoJXwq8C6Ioht15VI=";
-      signatureHash = "sha256-uz05MJkrd0hx0jUh44u8bUUegw6am1BwokCvX8UUT9A=";
+      hash = "sha256-72XQkTccWzT4Xm14V5YX9562Trrn5IQSEcuXPd5v3Go=";
+      signatureHash = "sha256-dMOFvM6nUn9W6wuRnBgmIgnLukQd3uO2cmsxMSbAqGU=";
     };
   };
 
