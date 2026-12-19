@@ -20,12 +20,25 @@ in
 
       settings = {
         default_mode = "locked";
-        pane_frames = true;
       }
-      # On Linux, leave copy_command unset so zellij falls back to OSC52
-      # clipboard escape sequences -- these are forwarded through SSH to
-      # the local terminal, unlike `wl-copy`, which requires a running
-      # Wayland session and silently does nothing over SSH.
+      # On Linux, leave copy_command unset so zellij falls back to OSC 52
+      # clipboard escape sequences -- Kitty, Ghostty, and `zellij terminal`
+      # handle Wayland selection natively without `wl-copy`, and OSC 52 also
+      # forwards over SSH. Targeting `"primary"` populates Wayland primary
+      # selection for middle-click paste without clobbering the clipboard;
+      # macOS has no primary selection, so over SSH from macOS hold Shift
+      # while dragging to let the local terminal select/copy (or pass
+      # `zellij options --copy-clipboard system`).
+      // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+        copy_clipboard = "primary";
+        terminal = {
+          font = "MonaspiceNe Nerd Font";
+          font_size = 13;
+          padding = 4;
+          padding_balance = true;
+          hide_pointer_while_typing = true;
+        };
+      }
       // lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
         copy_command = "pbcopy";
       };
