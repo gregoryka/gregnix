@@ -95,6 +95,9 @@ in
           "general.autoScroll" = pref true;
           "extensions.formautofill.creditCards.enabled" = pref false;
         }
+        // lib.optionalAttrs isLinux {
+          "widget.use-xdg-desktop-portal.file-picker" = pref 1;
+        }
         # NVDEC through nvidia-vaapi-driver (installed by the NixOS NVIDIA
         # module). Firefox blocklists hardware decoding on NVIDIA under Linux,
         # so it's forced on. Without AV1 decode, AV1 is off so sites send
