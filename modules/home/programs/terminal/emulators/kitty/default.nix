@@ -41,36 +41,26 @@ in
             # Font
             font_family = cfg.font;
             font_size = 13;
-            disable_ligatures = "never";
-
-            # Cursor
-            cursor_shape = "beam";
-            cursor_blink_interval = 0;
 
             # Scrollback
             scrollback_lines = 20000;
-            scrollback_pager = "less";
 
             # Terminal bell
             enable_audio_bell = false;
-            visual_bell_duration = 0;
 
             # Window layout
             window_padding_width = 4;
-            hide_window_decorations = "yes";
-            confirm_os_window_close = 0;
-            remember_window_size = false;
-            initial_window_width = 900;
-            initial_window_height = 550;
+            confirm_os_window_close = "-1 count-background";
 
             # Tabs
             tab_bar_style = "powerline";
-            tab_bar_edge = "bottom";
+
+            # Clipboard & notifications
+            strip_trailing_spaces = "smart";
+            notify_on_cmd_finish = "unfocused 10.0 notify";
 
             # Misc behavior
             update_check_interval = 0;
-            allow_remote_control = "socket-only";
-            term = "xterm-kitty";
           }
           (
             if isDarwin then
@@ -81,30 +71,23 @@ in
               }
             else if isLinux then
               {
-                linux_display_server = "auto";
+                hide_window_decorations = "yes";
               }
             else
               { }
           );
 
-      # "cmd" is only a valid kitty modifier on macOS; fall back to the
-      # cross-platform "ctrl+shift" convention everywhere else.
-      keybindings =
-        let
-          mod = if isDarwin then "cmd" else "ctrl+shift";
-        in
-        {
-          "${mod}+c" = "copy_to_clipboard";
-          "${mod}+v" = "paste_from_clipboard";
-          "${mod}+enter" = "new_window";
-          "${mod}+t" = "new_tab";
-          "${mod}+w" = "close_tab";
-          "${mod}+]" = "next_tab";
-          "${mod}+[" = "previous_tab";
-          "${mod}+equal" = "increase_font_size";
-          "${mod}+minus" = "decrease_font_size";
-          "${mod}+0" = "restore_font_size";
-        };
+      # Keep Kitty's built-in shortcuts (which include --allow-fallback for
+      # non-Latin layouts such as Hebrew) and only override tab/window creation
+      # to preserve the current working directory.
+      keybindings = {
+        "--allow-fallback=shifted,ascii kitty_mod+enter" = "new_window_with_cwd";
+        "--allow-fallback=shifted,ascii kitty_mod+t" = "new_tab_with_cwd";
+      }
+      // lib.optionalAttrs isDarwin {
+        "--allow-fallback=shifted,ascii cmd+enter" = "new_window_with_cwd";
+        "--allow-fallback=shifted,ascii cmd+t" = "new_tab_with_cwd";
+      };
 
       shellIntegration.enableZshIntegration = true;
     };

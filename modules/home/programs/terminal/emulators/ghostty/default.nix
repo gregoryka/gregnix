@@ -38,41 +38,30 @@ in
       enableZshIntegration = true;
 
       # See: https://ghostty.org/docs/config/reference
-      settings =
-        lib.recursiveUpdate
-          {
-            font-family = cfg.font;
-            font-size = 13;
+      settings = {
+        font-family = cfg.font;
+        font-size = 13;
 
-            cursor-style = "block";
-            cursor-style-blink = false;
+        mouse-hide-while-typing = true;
 
-            copy-on-select = "clipboard";
-            clipboard-trim-trailing-spaces = true;
+        window-padding-x = 4;
+        window-padding-y = 4;
+        window-padding-balance = true;
 
-            mouse-hide-while-typing = true;
-            focus-follows-mouse = false;
+        notify-on-command-finish = "unfocused";
+        notify-on-command-finish-action = "no-bell,notify";
+        notify-on-command-finish-after = "10s";
 
-            window-padding-x = 4;
-            window-padding-y = 4;
-            window-save-state = "always";
+        shell-integration-features = "ssh-terminfo,ssh-env";
 
-            confirm-close-surface = false;
-          }
-          (
-            if isDarwin then
-              {
-                macos-option-as-alt = true;
-                macos-titlebar-style = "tabs";
-                quit-after-last-window-closed = true;
-              }
-            else if isLinux then
-              {
-                window-decoration = false;
-              }
-            else
-              { }
-          );
+        auto-update = "off";
+      }
+      // lib.optionalAttrs isDarwin {
+        macos-option-as-alt = "left";
+        macos-titlebar-style = "tabs";
+        quit-after-last-window-closed = true;
+        window-save-state = "always";
+      };
     };
   };
 }
