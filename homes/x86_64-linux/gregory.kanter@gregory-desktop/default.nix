@@ -42,6 +42,7 @@
 
         apps = {
           antigravity-hub.enable = true;
+          dolphin.enable = true;
           jellyfin-desktop.enable = true;
           ssh-askpass.enable = true;
           vicinae = {
@@ -53,6 +54,7 @@
 
         wms.hyprland = {
           enable = true;
+          fileManager = "dolphin";
           # GTX 1080 renders; the iGPU drives nothing. Symlinks from the
           # host's udev rules.
           drmDevices = [
