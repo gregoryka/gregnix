@@ -46,11 +46,7 @@ let
       github-attestation-check-hook
     ];
 
-    githubAttestations = github-attestation-check-hook.fetchAttestations {
-      inherit repo;
-      inherit (release) sha256;
-      hash = "sha256-nuO+/BfogudUqp9EdAnnPp2EgYE0DT35vpXUL7hNNTs=";
-    };
+    githubAttestations = ./attestations.jsonl;
     githubAttestationRepo = repo;
     githubAttestationWorkflow = ".github/workflows/release.yml";
     githubAttestationSourceRef = "refs/heads/main";
