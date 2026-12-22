@@ -46,12 +46,15 @@ Usage: git-repo-cache <command> [args]
   adopt [--no-fetch] [--no-fsck] [--no-repack] [--no-claude] [<path>]
                      Make an existing repo, all its worktrees and their
                      submodules borrow from the store
-  clone [--no-claude] <url> [<dir>]
-                     Fill the store, then clone from it
+  clone [--no-claude] [--no-root] [--commit <commit>] <url> [<dir>]
+                     Fill the store, then clone from it (--commit: check out
+                     <commit> detached instead of the default branch;
+                     --no-root: leave the clone out of the daily sync)
   init [<worktree>]  Sync the store and check out a worktree's submodules from it
   sync [<worktree>] [<commit>]
                      Add whatever the submodules at <commit> need to the store
-  fetch              Fetch every store repo from upstream
+  fetch [<url>...]   Fetch the store repos of these upstreams (default: every
+                     store repo) from upstream
   maintain [--full]  Incremental maintenance of every store repo (--full:
                      recompress them all; keeps unreachable objects)
   daily              fetch, sync each adopted repo's default branch, maintain
@@ -751,10 +754,17 @@ cmd_adopt() {
 }
 
 cmd_clone() {
-  local claude=1 url='' dir='' key anchor top base n
+  local claude=1 root=1 commit='' sha url='' dir='' key anchor top base n
+  local -a checkout=()
   while (($#)); do
     case $1 in
       --no-claude) claude=0 ;;
+      --no-root) root=0 ;;
+      --commit)
+        (($# > 1)) || usage
+        commit=$2
+        shift
+        ;;
       -*) usage ;;
       *) if [[ -z $url ]]; then url=$1; else dir=$1; fi ;;
     esac
@@ -775,23 +785,35 @@ cmd_clone() {
   else
     create_repo "$key" "$url" "$dir"
   fi
+  if [[ -n $commit ]]; then
+    sha=$(git --git-dir="$anchor" rev-parse -q --verify "$commit^{commit}") || die "$url has no commit $commit"
+    commit=$sha
+    checkout=(--no-checkout)
+  fi
   n=${GIT_CONFIG_COUNT:-0}
   env GIT_CONFIG_COUNT=$((n + 1)) "GIT_CONFIG_KEY_$n=url.file://$anchor.insteadOf" "GIT_CONFIG_VALUE_$n=$url" \
-    GIT_ALLOW_PROTOCOL=file git clone -q --reference "$anchor" "$url" "$dir"
+    GIT_ALLOW_PROTOCOL=file git clone -q --reference "$anchor" "${checkout[@]}" "$url" "$dir"
   top=$(cd "$dir" && pwd -P)
+  if [[ -n $commit ]]; then git -C "$top" -c checkout.workers=0 checkout -q --detach "$commit"; fi
   git -C "$top" config submodule.alternateLocation superproject
   sync_repo "$top" "$(git -C "$top" rev-parse HEAD)"
-  add_root "$top"
+  if ((root)); then add_root "$top"; fi
   unlock_store
   if [[ -f $top/.gitmodules ]]; then update_submodules "$top"; fi
   if ((claude)); then claude_settings "$top" "$top/.git"; fi
   say "cloned $url into $top"
 }
 
-cmd_fetch() {
-  local -a dirs
+cmd_fetch() { # [url...]
+  local url d
+  local -a dirs=()
   lock_store
-  mapfile -d '' -t dirs < <(store_repos)
+  for url in "$@"; do
+    d=$(repo_of "$(url_key "$url")")
+    [[ -d $d ]] || die "the store has no repo for $url"
+    dirs+=("$d")
+  done
+  if ((!$#)); then mapfile -d '' -t dirs < <(store_repos); fi
   fetch_repos "${dirs[@]}"
 }
 
@@ -1019,7 +1041,7 @@ case $cmd in
   sync) cmd_sync "$@" ;;
   adopt) cmd_adopt "$@" ;;
   clone) cmd_clone "$@" ;;
-  fetch) cmd_fetch ;;
+  fetch) cmd_fetch "$@" ;;
   maintain) cmd_maintain "$@" ;;
   daily) cmd_daily ;;
   doctor) cmd_doctor "$@" ;;
