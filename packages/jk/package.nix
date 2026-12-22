@@ -51,11 +51,7 @@ let
   attestationPolicy = {
     # One build provenance statement covers every file of the release, as
     # does the release attestation, so any asset's lookup returns both.
-    githubAttestations = github-attestation-check-hook.fetchAttestations {
-      inherit repo;
-      inherit (releaseAssets.checksums) sha256;
-      hash = "sha256-OTWotd6XL4tLVNpltjGQfD+qGy/OPoj3VPeyCwmlBcc=";
-    };
+    githubAttestations = ./attestations.jsonl;
     githubAttestationRepo = repo;
     githubAttestationWorkflow = ".github/workflows/release.yml";
     githubAttestationSourceRef = "refs/heads/main";

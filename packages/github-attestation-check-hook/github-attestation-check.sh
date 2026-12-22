@@ -1,7 +1,8 @@
 # shellcheck shell=bash
 # shellcheck disable=SC2154 # githubAttestation* are set by the derivation using the hook
 # Fails the build unless ${githubAttestationData:-$src} is covered by both
-# attestations in $githubAttestations (from passthru.fetchAttestations):
+# attestations in $githubAttestations (JSONL, as written by
+# `gh attestation download`):
 #  - SLSA build provenance, signed through the Sigstore public-good instance
 #    and Rekor-logged, from $githubAttestationWorkflow in
 #    $githubAttestationRepo at $githubAttestationSourceRef, with both the
@@ -24,7 +25,8 @@ githubAttestationCheck() {
   local data=${githubAttestationData:-$src} work
   work=$(mktemp -d)
 
-  jq -c '.provenance[]' "$githubAttestations" >"$work/provenance.jsonl"
+  jq -c 'select(.dsseEnvelope.payload | @base64d | fromjson | .predicateType == "https://slsa.dev/provenance/v1")' \
+    "$githubAttestations" >"$work/provenance.jsonl"
   if ! HOME=$work GH_NO_UPDATE_NOTIFIER=1 GH_PROMPT_DISABLED=1 gh attestation verify "$data" \
     --bundle "$work/provenance.jsonl" \
     --custom-trusted-root @trustedRoot@ \
@@ -42,7 +44,9 @@ githubAttestationCheck() {
   # GitHub signs release attestations with its own Sigstore instance, which
   # has no transparency or certificate-transparency log: trust rests on its
   # CA and timestamp authority alone, as in `gh release verify`.
-  jq -c '.release' "$githubAttestations" >"$work/release.json"
+  jq -cs '[.[] | select(.dsseEnvelope.payload | @base64d | fromjson | .predicateType == "https://in-toto.io/attestation/release/v0.2")]
+    | if length == 1 then .[0] else error("expected one release attestation, got \(length)") end' \
+    "$githubAttestations" >"$work/release.json"
   jq -c 'select(any(.certificateAuthorities[]; .uri == "fulcio.githubapp.com"))' \
     @trustedRoot@ >"$work/github-root.json"
   if ! HOME=$work cosign verify-blob-attestation "$data" \
