@@ -25,28 +25,21 @@ let
   # What tag v${version} points at, per its release attestation.
   commit = "4fd9cbf69fe2d63fb3cf0778a39f6ccf5d70c996";
 
-  releaseAssets = {
-    aarch64-darwin = {
-      file = "jk_${version}_darwin_arm64.tar.gz";
-      hash = "sha256-+i5QIEJYV45d65C1liIhtGY5iKMXSOgViGP5Im0fqSc=";
-    };
-    x86_64-darwin = {
-      file = "jk_${version}_darwin_x86_64.tar.gz";
-      hash = "sha256-1j/KfsFmNd/iE4nvZawSorZGAbXTZq/1cSonDuzPGuE=";
-    };
-    checksums = {
-      file = "checksums.txt";
-      # Hex, as the attestation lookup below needs it.
-      sha256 = "b447b1e233a0b0452506c23c7251644dc6b82fb46b862620cd5e08703dc14f9d";
-    };
-  };
+  # File name → hex sha256, from the vendored checksums.txt.
+  checksums = lib.listToAttrs (
+    map (
+      line:
+      let
+        m = builtins.match "([0-9a-f]{64})  (.+)" line;
+      in
+      lib.nameValuePair (lib.elemAt m 1) (lib.elemAt m 0)
+    ) (lib.splitString "\n" (lib.fileContents ./checksums.txt))
+  );
 
-  fetchReleaseAsset =
-    asset:
-    fetchurl {
-      url = "https://github.com/${repo}/releases/download/v${version}/${asset.file}";
-      hash = asset.hash or "sha256:${asset.sha256}";
-    };
+  releaseFiles = {
+    aarch64-darwin = "jk_${version}_darwin_arm64.tar.gz";
+    x86_64-darwin = "jk_${version}_darwin_x86_64.tar.gz";
+  };
 
   attestationPolicy = {
     # One build provenance statement covers every file of the release, as
@@ -82,14 +75,17 @@ let
 
   darwinRelease =
     let
-      release = releaseAssets.${stdenvNoCC.hostPlatform.system};
+      file = releaseFiles.${stdenvNoCC.hostPlatform.system};
     in
     stdenvNoCC.mkDerivation (
       {
         pname = "jk";
         inherit version;
 
-        src = fetchReleaseAsset release;
+        src = fetchurl {
+          url = "https://github.com/${repo}/releases/download/v${version}/${file}";
+          sha256 = checksums.${file};
+        };
 
         sourceRoot = ".";
 
@@ -149,7 +145,7 @@ let
         github-attestation-check-hook
       ];
 
-      githubAttestationData = fetchReleaseAsset releaseAssets.checksums;
+      githubAttestationData = ./checksums.txt;
 
       # The module fetch inherits nativeBuildInputs but not the policy, and
       # vendorHash already pins it.
