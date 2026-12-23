@@ -32,5 +32,9 @@ in
     # option through osConfig) depend on an upstream default nobody here
     # would notice changing.
     programs.zsh.enable = true;
+
+    environment.etc."paths.d/50-nix-per-user".text = ''
+      /etc/profiles/per-user/${cfg.name}/bin
+    '';
   };
 }
