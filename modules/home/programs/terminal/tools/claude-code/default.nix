@@ -21,6 +21,7 @@ let
   gateway = cfg.gatewayUrlSopsFile != null;
   settingsPath = "${config.programs.claude-code.configDir}/settings.json";
   gatewaySettingsPath = config.sops.templates."claude-gateway-settings.json".path;
+  json = pkgs.formats.json { };
 in
 {
   options.gregnix.programs.terminal.tools.claude-code = {
@@ -67,6 +68,17 @@ in
       read-only store link, while Claude Code, its plugin installs and any
       other tools all write to it at runtime.
     '';
+
+    mcpServers = mkOption {
+      type = types.attrsOf json.type;
+      default = { };
+      description = ''
+        MCP servers for `~/.claude.json`, keyed by name. Existing entries are
+        left alone, since tools such as MCP proxies rewrite them;
+        `programs.claude-code.mcpServers` would put them in a read-only plugin
+        file instead.
+      '';
+    };
 
     gatewayUrlSopsFile = mkOpt (types.nullOr types.path) null ''
       Path to a sops-encrypted file holding a Claude apps gateway URL under
@@ -118,6 +130,20 @@ in
         // mkAgentHooksMerge {
           inherit pkgs;
           inherit (cfg) hooks;
+        }
+      )
+    );
+
+    home.activation.claudeCodeMcpServers = mkIf (cfg.mcpServers != { }) (
+      lib.hm.dag.entryAfter [ "linkGeneration" ] (
+        lib.hm.generators.mkImpureConfigMerger {
+          inherit pkgs;
+          format = "json";
+          empty = "{}";
+          mode = "600";
+          path = "${config.home.homeDirectory}/.claude.json";
+          staticSettings = json.generate "claude-code-mcp-servers.json" { inherit (cfg) mcpServers; };
+          jqOperation = "$dynamic | .mcpServers = $static.mcpServers + (.mcpServers // {})";
         }
       )
     );

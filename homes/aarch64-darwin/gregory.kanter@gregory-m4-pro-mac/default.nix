@@ -96,6 +96,8 @@ in
       };
     };
 
+    programs.graphical.apps.jetbrains.claude-code-integration.enable = true;
+
     programs.graphical.apps.vicinae = {
       settings = {
         telemetry.system_info = false;
