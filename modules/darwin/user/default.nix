@@ -33,8 +33,10 @@ in
     # would notice changing.
     programs.zsh.enable = true;
 
-    environment.etc."paths.d/50-nix-per-user".text = ''
-      /etc/profiles/per-user/${cfg.name}/bin
+    system.activationScripts.postActivation.text = ''
+      install -m 0644 ${pkgs.writeText "paths.d-50-nix-per-user" ''
+        /etc/profiles/per-user/${cfg.name}/bin
+      ''} /etc/paths.d/50-nix-per-user
     '';
   };
 }
