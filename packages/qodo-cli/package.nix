@@ -19,7 +19,7 @@
 # QODO_DISABLE_AUTOUPDATE below); that's disabled here since this
 # derivation -- not `qodo` itself -- owns the installed version.
 let
-  version = "2.2.0";
+  version = "2.18.1";
   channel = "latest";
 in
 stdenv.mkDerivation {
@@ -28,7 +28,7 @@ stdenv.mkDerivation {
 
   src = fetchurl {
     url = "https://get.qodo.ai/releases/${version}/qodo.mjs";
-    hash = "sha256-qnXikCZY9Cs5+lZpayp4nAt0lvQzkGU9wCyCdQf9pIs=";
+    hash = "sha256-U5wdHdi8X7gk/cpPsHWgD/HALvDU2uVP0KvQCOmP9MU=";
   };
 
   dontUnpack = true;
