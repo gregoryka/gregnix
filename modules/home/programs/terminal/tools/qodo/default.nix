@@ -19,6 +19,15 @@ let
   # doesn't force building either output.
   mkSkillEntries = dir: lib.genAttrs pkgs.gregnix.qodo-cli-skills.skillNames (name: "${dir}/${name}");
 
+  agentSessionReviewSkill = lib.optionalAttrs cfg.agentSessionReview.enable (
+    let
+      skill = pkgs.gregnix.qodo-agent-session-review;
+    in
+    {
+      ${skill.skillName} = skill;
+    }
+  );
+
   needsWrapper = cfg.sdkUrlSopsFile != null || cfg.tokenSopsFile != null;
 
   qodoWrapped = mkSecretsWrapper {
@@ -73,6 +82,12 @@ in
     '';
 
     tokenSopsKey = mkOpt types.str "qodo_token" "Key within `tokenSopsFile` holding the token.";
+
+    agentSessionReview.enable = mkEnableOption ''
+      Qodo's opt-in Agent Session Review skill, which reviews related pull
+      requests in a local browser UI. Its runtime is proprietary Qodo
+      software; sessions and notes stay in `~/.qodo/agent-session-review`
+    '';
   };
 
   config = mkIf cfg.enable {
@@ -83,7 +98,8 @@ in
     # module's own merge point -- they own their config directories, qodo
     # only feeds into them.
     gregnix.programs.terminal.tools.claude-code.skills =
-      mkSkillEntries pkgs.gregnix.qodo-cli-skills.claudeCode;
-    gregnix.programs.terminal.tools.devin.skills = mkSkillEntries pkgs.gregnix.qodo-cli-skills.devin;
+      mkSkillEntries pkgs.gregnix.qodo-cli-skills.claudeCode // agentSessionReviewSkill;
+    gregnix.programs.terminal.tools.devin.skills =
+      mkSkillEntries pkgs.gregnix.qodo-cli-skills.devin // agentSessionReviewSkill;
   };
 }
