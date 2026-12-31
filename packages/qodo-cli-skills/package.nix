@@ -21,7 +21,7 @@ let
   ];
 
   # `skills.releaseTag` in https://get.qodo.ai/version.json.
-  version = "2.1.11";
+  version = "2.5.3";
 in
 # Decodes the same checksummed bundle `qodo skills install` downloads and
 # writes verbatim, since that command requires `qodo login`.
@@ -32,7 +32,7 @@ stdenv.mkDerivation {
 
   src = fetchurl {
     url = "https://get.qodo.ai/skills/releases/v${version}/qodo-cli-managed-bundle.json";
-    hash = "sha256-EN6+vcGSHHsVrdzhUt03lDwEeBy9F7qTPOveGobk2+4=";
+    hash = "sha256-ANxwOx90vf9EIYkYUhSx55BwaIa/vL+GD49eoZCJiZg=";
   };
 
   outputs = [
