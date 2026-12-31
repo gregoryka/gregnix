@@ -135,6 +135,7 @@ in
     gregnix.programs.terminal.tools.qodo = {
       enable = true;
       sdkUrlSopsFile = qodoSecretsFile;
+      agentSessionReview.enable = true;
     };
 
     gregnix.programs.terminal.tools.sonarqube = {
