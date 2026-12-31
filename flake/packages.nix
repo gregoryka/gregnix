@@ -9,6 +9,7 @@
           pkg:
           builtins.elem (lib.getName pkg) [
             "1password-cli"
+            "qodo-agent-session-review"
             "qodo-cli"
             "sonar-secrets"
             "sonarqube-agent-plugins"
